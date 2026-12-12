@@ -1,0 +1,26 @@
+{
+  "name": "피아노 리듬 놀이터",
+  "short_name": "피아노",
+  "description": "아이용 피아노 리듬 연습 놀이터 (마이크로 실제 피아노 소리 인식)",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#111622",
+  "theme_color": "#111622",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
