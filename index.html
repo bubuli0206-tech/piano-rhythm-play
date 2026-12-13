@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#111622" />
-  <title>피아노 리듬 놀이터 (30곡 · 소리 인식)</title>
+  <title>피아노 리듬 놀이터 (30곡 완곡 · 소리 인식)</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <style>
@@ -131,6 +131,20 @@
     }
     .sens-box input { width: 64px; accent-color: var(--accent); }
 
+    .progress-strip {
+      position: relative; height: 18px; background: #0e1420;
+      border-bottom: 1px solid var(--border); flex-shrink: 0; overflow: hidden;
+    }
+    .progress-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: linear-gradient(90deg, rgba(104, 181, 255, 0.75), rgba(108, 229, 177, 0.9));
+      box-shadow: 0 0 10px rgba(108, 229, 177, 0.5); transition: width 0.12s linear;
+    }
+    .progress-text {
+      position: relative; z-index: 1; display: block; padding: 2px 12px 0;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.2px; color: #dce6ff;
+      white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
     .staff-strip {
       position: relative; height: clamp(116px, 22dvh, 174px); background: #fdfaf2; color: #1c2230;
       border-bottom: 2px solid #d5ccb8; display: flex; align-items: center;
@@ -423,7 +437,10 @@
         <option value="0.6">속도 0.6x</option>
         <option value="0.8">속도 0.8x</option>
         <option value="1" selected>속도 1.0x</option>
-        <option value="1.2">속도 1.2x</option>
+        <option value="1.25">속도 1.25x</option>
+        <option value="1.5">속도 1.5x</option>
+        <option value="1.8">속도 1.8x</option>
+        <option value="2">속도 2.0x</option>
       </select>
       <button class="pill-btn active" id="btnSolfege">계이름: 도레미</button>
       <button class="pill-btn active" id="btnGuideSound">가이드음: 켜짐</button>
@@ -431,6 +448,11 @@
         감도
         <input type="range" id="micSensitivity" min="1" max="10" value="5" />
       </label>
+    </div>
+
+    <div class="progress-strip" id="progressStrip" title="곡 진행도">
+      <div class="progress-fill" id="progressFill"></div>
+      <span class="progress-text" id="progressText">마디 1 / 1 · 0:00 / 0:00</span>
     </div>
 
     <div class="staff-strip">
@@ -455,8 +477,8 @@
   <!-- Picker Modal -->
   <div class="overlay" id="pickerOverlay">
     <div class="modal">
-      <h2>🎹 피아노 리듬 놀이터 (30곡)</h2>
-      <p>장르를 고르고 연주할 곡을 선택해 보세요. 실제 피아노 소리를 마이크로 인식하고, 왼손 반주와 오른손 멜로디를 함께 칩니다.</p>
+      <h2>🎹 피아노 리듬 놀이터 (30곡 완곡)</h2>
+      <p>장르를 고르고 연주할 곡을 선택해 보세요. 30곡 모두 인트로부터 후렴·엔딩까지 이어지는 <b>완곡</b>이고, 실제 피아노 소리를 마이크로 인식해 왼손 반주와 오른손 멜로디를 함께 칩니다. 위쪽 진행 바에서 지금 몇 마디째인지 볼 수 있어요.</p>
 
       <div class="hand-legend">
         <span><i class="i-lh"></i>왼손 반주 (파랑·보라)</span>
@@ -539,269 +561,694 @@
     const NAME_TO_MIDI = {};
     KEYS.forEach((k, idx) => { k.index = idx; MIDI_TO_KEY[k.midi] = k; NAME_TO_MIDI[k.name] = k.midi; });
 
+    // ---------- 곡 표기법 ----------
+    // "C5:1" = C5를 1박, "R:2" = 2박 쉼표, "|" = 마디 경계(계산에는 영향 없음)
+    function N(text) {
+      const out = [];
+      String(text || '').trim().split(/\s+/).forEach(tok => {
+        if (!tok || tok === '|') return;
+        const i = tok.indexOf(':');
+        const name = (i < 0 ? tok : tok.slice(0, i)).trim();
+        const beats = i < 0 ? 1 : Number(tok.slice(i + 1));
+        if (!name || !isFinite(beats) || beats <= 0) return;
+        out.push([name === '-' ? 'R' : name, beats]);
+      });
+      return out;
+    }
+
+    const __noteCache = new WeakMap();
+    function songNotes(s) {
+      let n = __noteCache.get(s);
+      if (!n) {
+        const form = (s.form || '').trim().split(/\s+/).filter(Boolean);
+        const text = form.map(k => (s.parts && s.parts[k]) || '').join(' ');
+        n = N(text);
+        __noteCache.set(s, n);
+      }
+      return n;
+    }
+
+    function songBeatsPerBar(s) { return s && s.bb ? s.bb : 4; }
+
+    const __statCache = new WeakMap();
+    function songStats(s) {
+      let st = __statCache.get(s);
+      if (st) return st;
+      const notes = songNotes(s);
+      let beats = 0, count = 0;
+      notes.forEach(([name, b]) => { beats += b; if (name !== 'R') count++; });
+      const bb = songBeatsPerBar(s);
+      const bars = Math.max(1, Math.ceil(beats / bb));
+      st = { bars, beats, notes: count, dur: beats * 60 / s.bpm };
+      __statCache.set(s, st);
+      return st;
+    }
+
+    function fmtDur(sec) {
+      const t = Math.max(0, Math.round(sec));
+      return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    }
+
     const SONGS = [
-      // 1. 최신 가요 (10곡)
+      // ===== 최신 가요 (10곡) =====
       {
         id: 'apt', cat: 'kpop', title: 'APT. (아파트)', subtitle: '로제 & 브루노 마스 · Lv.1', bpm: 124,
-        notes: [
-          ['A4',0.5],['A4',0.5],['A4',1],['A4',0.5],['A4',0.5],['A4',1],
-          ['C5',1],['A4',0.5],['G4',0.5],['E4',2],
-          ['A4',0.5],['A4',0.5],['A4',1],['A4',0.5],['A4',0.5],['A4',1],
-          ['D5',1],['C5',0.5],['A4',0.5],['G4',2],
-          ['E5',1],['E5',0.5],['D5',0.5],['C5',1],['A4',1],['G4',1],['A4',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `A4:0.5 A4:0.5 R:0.5 A4:0.5 A4:1 R:1 | A4:0.5 A4:0.5 R:0.5 A4:0.5 C5:1 A4:1
+            G4:0.5 G4:0.5 R:0.5 G4:0.5 A4:1 C5:1 | A4:2 R:2 |`,
+          verse: `E4:1 G4:1 A4:1 G4:1 | E4:2 C4:1 E4:1
+            G4:1 A4:1 C5:1 A4:1 | G4:2 R:2
+            E4:1 G4:1 A4:1 C5:1 | D5:1 C5:1 A4:2
+            G4:1 A4:1 G4:1 E4:1 | D4:2 R:2 |`,
+          pre: `A4:0.5 A4:0.5 R:0.5 A4:0.5 A4:1 C5:1 | D5:0.5 D5:0.5 R:0.5 D5:0.5 D5:1 E5:1
+            E5:1 D5:1 C5:1 A4:1 | D5:1 C5:1 A4:1 G4:1 |`,
+          chorus: `A4:0.5 A4:0.5 R:0.5 A4:0.5 A4:1 R:1 | A4:0.5 A4:0.5 R:0.5 A4:0.5 C5:1 A4:1
+            G4:0.5 G4:0.5 R:0.5 G4:0.5 A4:1 C5:1 | A4:2 R:2
+            A4:0.5 A4:0.5 R:0.5 A4:0.5 A4:1 R:1 | C5:0.5 C5:0.5 R:0.5 C5:0.5 D5:1 C5:1
+            A4:0.5 A4:0.5 R:0.5 G4:0.5 E4:1 G4:1 | A4:3 R:1 |`,
+          bridge: `A4:1 C5:1 E5:1 C5:1 | B4:2 G4:2
+            A4:1 C5:1 E5:1 G5:1 | F5:1 E5:1 D5:2 |`,
+          outro: `A4:0.5 A4:0.5 R:0.5 A4:0.5 A4:2 | C5:1 A4:1 G4:2
+            E4:1 G4:1 A4:2 | A4:4 |`
+        }
       },
       {
         id: 'ditto', cat: 'kpop', title: 'Ditto', subtitle: '뉴진스 · Lv.2', bpm: 118,
-        notes: [
-          ['E5',1],['D5',0.5],['C5',0.5],['A4',1.5],['G4',0.5],['A4',1],['C5',1],['D5',2],
-          ['E5',1],['D5',0.5],['C5',0.5],['A4',1.5],['C5',0.5],['D5',1],['C5',1],['A4',2],
-          ['G4',1],['A4',1],['C5',1],['D5',1],['E5',1.5],['D5',0.5],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `E5:1 D5:1 C5:1 A4:1 | C5:2 D5:2
+            E5:1 D5:1 C5:1 A4:1 | G4:2 R:2 |`,
+          verse: `E5:1 D5:1 C5:1 A4:1 | C5:1 D5:2 R:1
+            E5:1 D5:1 C5:1 A4:1 | G4:2 R:2
+            E5:1 D5:1 C5:1 D5:1 | E5:1.5 D5:0.5 C5:2
+            A4:1 C5:1 D5:1 E5:1 | D5:2 R:2 |`,
+          pre: `G4:0.5 A4:0.5 C5:1 D5:0.5 E5:0.5 D5:1 | C5:1 A4:1 G4:2
+            A4:0.5 C5:0.5 D5:1 E5:1 G5:1 | E5:2 R:2 |`,
+          chorus: `E5:1.5 D5:0.5 C5:1 A4:1 | C5:1 D5:1 E5:2
+            G5:1.5 E5:0.5 D5:1 C5:1 | A4:2 R:2
+            E5:1.5 D5:0.5 C5:1 D5:1 | E5:2 G5:2
+            F5:1 E5:1 D5:1 C5:1 | C5:2 R:2 |`,
+          bridge: `A4:1 C5:1 E5:1 C5:1 | D5:2 C5:2
+            B4:1 G4:1 A4:1 C5:1 | D5:2 R:2 |`,
+          outro: `E5:1 D5:1 C5:2 | A4:2 R:2
+            C5:1 D5:1 E5:2 | C5:4 |`
+        }
       },
       {
         id: 'hype_boy', cat: 'kpop', title: 'Hype Boy', subtitle: '뉴진스 · Lv.2', bpm: 105,
-        notes: [
-          ['E5',0.5],['E5',0.5],['D5',0.5],['C5',0.5],['D5',1],['E5',1],
-          ['C5',0.5],['C5',0.5],['A4',1],['G4',2],
-          ['E5',0.5],['E5',0.5],['D5',0.5],['C5',0.5],['D5',1],['G5',1],
-          ['E5',1],['D5',1],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:1 E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 | C5:0.5 C5:0.5 A4:1 G4:2
+            R:1 E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 | G5:2 R:2 |`,
+          verse: `G4:1 A4:1 C5:1 A4:1 | G4:1 E4:1 G4:2
+            G4:1 A4:1 C5:1 D5:1 | E5:2 D5:2
+            C5:1 A4:1 G4:1 A4:1 | C5:1 D5:1 E5:2
+            D5:1 C5:1 A4:1 G4:1 | G4:2 R:2 |`,
+          pre: `E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 E5:1 | D5:2 C5:2
+            A4:0.5 A4:0.5 C5:0.5 D5:0.5 E5:1 G5:1 | E5:2 R:2 |`,
+          chorus: `E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 E5:1 | C5:0.5 C5:0.5 A4:1 G4:2
+            E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 G5:1 | E5:1 D5:1 C5:2
+            G5:0.5 G5:0.5 E5:0.5 D5:0.5 C5:1 D5:1 | E5:1 D5:1 C5:2
+            A4:0.5 C5:0.5 D5:0.5 E5:0.5 G5:1 E5:1 | D5:2 R:2 |`,
+          bridge: `C5:1 E5:1 G5:1 E5:1 | D5:2 C5:2
+            A4:1 C5:1 D5:1 E5:1 | D5:4 |`,
+          outro: `E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 E5:1 | C5:2 A4:2
+            G4:1 A4:1 C5:2 | G4:4 |`
+        }
       },
       {
         id: 'super_shy', cat: 'kpop', title: 'Super Shy', subtitle: '뉴진스 · Lv.2', bpm: 132,
-        notes: [
-          ['G4',0.5],['A4',0.5],['C5',1],['A4',0.5],['C5',0.5],['D5',1],
-          ['C5',0.5],['A4',0.5],['G4',1],['E4',1],['G4',1],
-          ['G4',0.5],['A4',0.5],['C5',1],['D5',0.5],['E5',0.5],['G5',1],
-          ['E5',1],['D5',1],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:1 G4:0.5 A4:0.5 C5:1 A4:1 | C5:0.5 D5:0.5 C5:1 A4:2
+            R:1 G4:0.5 A4:0.5 C5:1 D5:1 | E5:2 R:2 |`,
+          verse: `G4:0.5 A4:0.5 C5:1 A4:0.5 C5:0.5 D5:1 | C5:0.5 A4:0.5 G4:1 E4:1 G4:1
+            G4:0.5 A4:0.5 C5:1 D5:0.5 E5:0.5 G5:1 | E5:1 D5:1 C5:2
+            A4:0.5 C5:0.5 D5:1 E5:0.5 D5:0.5 C5:1 | A4:0.5 C5:0.5 D5:1 C5:2
+            G4:0.5 A4:0.5 C5:1 D5:0.5 C5:0.5 A4:1 | G4:3 R:1 |`,
+          pre: `E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 E5:1 | G5:0.5 G5:0.5 E5:0.5 D5:0.5 C5:2
+            A4:0.5 C5:0.5 D5:0.5 E5:0.5 G5:1 E5:1 | D5:2 R:2 |`,
+          chorus: `G4:0.5 A4:0.5 C5:1 A4:0.5 C5:0.5 D5:1 | C5:0.5 A4:0.5 G4:1 E4:1 G4:1
+            G4:0.5 A4:0.5 C5:1 D5:0.5 E5:0.5 G5:1 | E5:1 D5:1 C5:2
+            A4:0.5 C5:0.5 D5:1 E5:0.5 D5:0.5 C5:1 | A4:2 C5:2
+            G4:0.5 A4:0.5 C5:1 D5:0.5 C5:0.5 A4:1 | C5:2 D5:2 |`,
+          bridge: `F4:1 A4:1 C5:1 A4:1 | G4:1 B4:1 D5:2
+            E5:1 D5:1 C5:1 A4:1 | G4:2 R:2 |`,
+          outro: `G4:0.5 A4:0.5 C5:1 A4:2 | C5:1 D5:1 C5:2
+            A4:1 G4:1 E4:2 | C4:4 |`
+        }
       },
       {
         id: 'love_wins_all', cat: 'kpop', title: 'Love Wins All', subtitle: '아이유 · Lv.2', bpm: 88,
-        notes: [
-          ['E4',1],['G4',1],['C5',1.5],['B4',0.5],['A4',1],['G4',1],['E4',2],
-          ['F4',1],['G4',1],['A4',1.5],['G4',0.5],['F4',1],['E4',1],['D4',2],
-          ['E4',1],['G4',1],['C5',1],['D5',1],['E5',1.5],['D5',0.5],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:2 E4:1 G4:1 | C5:2 B4:1 G4:1
+            R:2 F4:1 G4:1 | A4:2 R:2 |`,
+          verse: `E4:1 G4:1 C5:1.5 B4:0.5 | A4:1 G4:1 E4:2
+            F4:1 G4:1 A4:1.5 G4:0.5 | F4:1 E4:1 D4:2
+            E4:1 G4:1 C5:1 D5:1 | E5:1.5 D5:0.5 C5:2
+            A4:1 C5:1 D5:1 E5:1 | D5:2 R:2 |`,
+          pre: `F4:1 A4:1 C5:1 A4:1 | G4:1 B4:1 D5:2
+            E5:2 D5:1 B4:1 | C5:2 R:2 |`,
+          chorus: `E5:1.5 D5:0.5 C5:1 G4:1 | A4:2 C5:2
+            G4:1.5 E4:0.5 G4:1 C5:1 | D5:2 R:2
+            E5:1.5 D5:0.5 C5:1 D5:1 | E5:2 G5:2
+            F5:1 E5:1 D5:1 C5:1 | C5:2 R:2 |`,
+          bridge: `A4:1 C5:1 E5:1 D5:1 | C5:2 A4:2
+            F4:1 A4:1 C5:1 B4:1 | G4:4 |`,
+          outro: `E4:1 G4:1 C5:2 | B4:1 A4:1 G4:2
+            E4:1 G4:1 C5:2 | C5:4 |`
+        }
       },
       {
         id: 'bamyanggaeng', cat: 'kpop', title: '밤양갱', subtitle: '비비 · Lv.1', bpm: 108,
-        notes: [
-          ['E5',1],['D5',1],['C5',1],['A4',1],['C5',1],['D5',1],['E5',3],
-          ['F5',1],['E5',1],['D5',1],['C5',1],['B4',1],['C5',1],['D5',3],
-          ['E5',1],['D5',1],['C5',1],['A4',1],['G4',1],['A4',1],['C5',3]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:1 E5:1 D5:1 C5:1 | A4:1 C5:1 D5:2
+            R:1 E5:1 D5:1 C5:1 | D5:3 R:1 |`,
+          verse: `E5:1 D5:1 C5:1 A4:1 | C5:1 D5:1 E5:2
+            F5:1 E5:1 D5:1 C5:1 | B4:1 C5:1 D5:2
+            E5:1 D5:1 C5:1 A4:1 | G4:1 A4:1 C5:2
+            A4:1 C5:1 D5:1 E5:1 | D5:2 R:2 |`,
+          pre: `G4:0.5 A4:0.5 C5:1 D5:0.5 E5:0.5 D5:1 | C5:1 A4:1 G4:2
+            A4:0.5 C5:0.5 D5:0.5 E5:0.5 G5:1 E5:1 | D5:2 R:2 |`,
+          chorus: `E5:1 D5:1 E5:1 G5:1 | E5:1 D5:1 C5:2
+            A4:1 C5:1 D5:1 E5:1 | D5:2 R:2
+            E5:1 D5:1 E5:1 G5:1 | A5:1 G5:1 E5:2
+            D5:1 C5:1 A4:1 G4:1 | C5:2 R:2 |`,
+          bridge: `F4:1 A4:1 C5:1 A4:1 | G4:1 B4:1 D5:2
+            E5:1 D5:1 C5:1 A4:1 | G4:2 R:2 |`,
+          outro: `E5:1 D5:1 C5:2 | A4:1 C5:1 D5:2
+            E5:1 D5:1 C5:2 | C5:4 |`
+        }
       },
       {
         id: 'fate', cat: 'kpop', title: '나는 아픈 건 딱 질색이니까', subtitle: '(여자)아이들 · Lv.2', bpm: 128,
-        notes: [
-          ['C5',0.5],['D5',0.5],['E5',1],['E5',0.5],['D5',0.5],['C5',1],
-          ['A4',0.5],['C5',0.5],['D5',1],['C5',1],['A4',1],
-          ['C5',0.5],['D5',0.5],['E5',1],['G5',1],['E5',1],['D5',1],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:1 C5:0.5 D5:0.5 E5:1 E5:0.5 D5:0.5 | C5:1 A4:1 C5:2
+            R:1 C5:0.5 D5:0.5 E5:1 G5:1 | E5:2 D5:2 |`,
+          verse: `C5:0.5 D5:0.5 E5:1 E5:0.5 D5:0.5 C5:1 | A4:0.5 C5:0.5 D5:1 C5:1 A4:1
+            C5:0.5 D5:0.5 E5:1 G5:1 E5:1 | C5:2 R:2
+            E5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 C5:1 | A4:0.5 C5:0.5 D5:1 E5:2
+            G5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:1 E5:1 | D5:2 R:2 |`,
+          pre: `A4:1 C5:1 D5:1 E5:1 | G5:1.5 E5:0.5 D5:2
+            C5:1 D5:1 E5:1 G5:1 | A5:2 G5:2 |`,
+          chorus: `E5:1 E5:0.5 D5:0.5 C5:1 A4:1 | C5:1 D5:1 E5:2
+            G5:1 G5:0.5 E5:0.5 D5:1 C5:1 | D5:2 R:2
+            E5:1 E5:0.5 D5:0.5 C5:1 D5:1 | E5:2 G5:2
+            A5:1 G5:1 E5:1 D5:1 | C5:2 R:2 |`,
+          bridge: `F4:1 A4:1 C5:1 D5:1 | E5:2 C5:2
+            D5:1 E5:1 G5:1 E5:1 | D5:4 |`,
+          outro: `C5:0.5 D5:0.5 E5:1 E5:0.5 D5:0.5 C5:1 | A4:2 C5:2
+            D5:0.5 E5:0.5 G5:1 E5:2 | C5:4 |`
+        }
       },
       {
         id: 'sudden_shower', cat: 'kpop', title: '소나기 (선재 업고 튀어 OST)', subtitle: '이클립스 · Lv.2', bpm: 92,
-        notes: [
-          ['G4',1],['C5',1],['D5',1.5],['E5',0.5],['D5',1],['C5',1],['A4',2],
-          ['F4',1],['A4',1],['C5',1.5],['D5',0.5],['C5',1],['B4',1],['G4',2],
-          ['G4',1],['C5',1],['E5',1],['G5',1],['F5',1],['E5',1],['D5',1],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:2 G4:1 C5:1 | D5:1.5 E5:0.5 D5:2
+            R:2 F4:1 A4:1 | C5:1.5 D5:0.5 C5:2 |`,
+          verse: `G4:1 C5:1 D5:1.5 E5:0.5 | D5:1 C5:1 A4:2
+            F4:1 A4:1 C5:1.5 D5:0.5 | C5:1 B4:1 G4:2
+            G4:1 C5:1 E5:1 G5:1 | F5:1 E5:1 D5:2
+            C5:1 D5:1 E5:1 D5:1 | C5:2 R:2 |`,
+          pre: `A4:1 C5:1 D5:1 E5:1 | G5:2 E5:2
+            F5:1 E5:1 D5:1 C5:1 | D5:2 R:2 |`,
+          chorus: `G4:1 C5:1 E5:1.5 D5:0.5 | C5:2 G4:2
+            A4:1 C5:1 D5:1.5 E5:0.5 | G5:2 R:2
+            F5:1 E5:1 D5:1 C5:1 | D5:1 E5:1 G5:2
+            E5:1 D5:1 C5:1 A4:1 | G4:2 R:2 |`,
+          bridge: `E5:1 D5:1 C5:1 A4:1 | G4:2 A4:2
+            F4:1 A4:1 C5:1 D5:1 | E5:4 |`,
+          outro: `G4:1 C5:1 D5:2 | E5:1 D5:1 C5:2
+            A4:1 G4:1 E4:2 | C4:4 |`
+        }
       },
       {
         id: 'plot_twist', cat: 'kpop', title: '첫 만남은 계획대로 되지 않아', subtitle: 'TWS (투어스) · Lv.2', bpm: 130,
-        notes: [
-          ['E5',0.5],['E5',0.5],['G5',1],['E5',0.5],['D5',0.5],['C5',1],
-          ['D5',0.5],['E5',0.5],['D5',1],['C5',1],['A4',1],
-          ['C5',0.5],['D5',0.5],['E5',1],['G5',0.5],['E5',0.5],['D5',1],['C5',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `R:1 E5:0.5 E5:0.5 G5:1 E5:0.5 D5:0.5 | C5:1 D5:2 R:1
+            R:1 E5:0.5 E5:0.5 G5:1 E5:0.5 D5:0.5 | C5:1 A4:2 R:1 |`,
+          verse: `E5:0.5 E5:0.5 G5:1 E5:0.5 D5:0.5 C5:1 | D5:0.5 E5:0.5 D5:1 C5:1 A4:1
+            C5:0.5 D5:0.5 E5:1 G5:0.5 E5:0.5 D5:1 | C5:2 R:2
+            E5:0.5 E5:0.5 G5:1 A5:0.5 G5:0.5 E5:1 | D5:0.5 E5:0.5 D5:1 C5:2
+            A4:0.5 C5:0.5 D5:1 E5:0.5 D5:0.5 C5:1 | A4:2 R:2 |`,
+          pre: `A4:1 C5:1 D5:1 E5:1 | G5:1 E5:1 D5:2
+            C5:1 D5:1 E5:1 G5:1 | A5:2 R:2 |`,
+          chorus: `E5:1 G5:1 E5:1 C5:1 | D5:1 E5:1 D5:2
+            C5:0.5 D5:0.5 E5:1 G5:1 A5:1 | G5:2 R:2
+            E5:1 G5:1 A5:1 G5:1 | E5:1 D5:1 C5:2
+            D5:0.5 E5:0.5 D5:1 C5:1 A4:1 | C5:2 R:2 |`,
+          bridge: `F4:1 A4:1 C5:1 A4:1 | G4:1 B4:1 D5:2
+            E5:1 D5:1 C5:1 A4:1 | G4:4 |`,
+          outro: `E5:0.5 E5:0.5 G5:1 E5:0.5 D5:0.5 C5:1 | D5:2 C5:2
+            A4:1 C5:1 D5:2 | C5:4 |`
+        }
       },
       {
         id: 'seven', cat: 'kpop', title: 'Seven', subtitle: '정국 · Lv.2', bpm: 120,
-        notes: [
-          ['E5',0.5],['D5',0.5],['C5',1],['E5',0.5],['D5',0.5],['C5',1],
-          ['A4',1],['C5',0.5],['D5',0.5],['C5',2],
-          ['G5',0.5],['E5',0.5],['D5',1],['E5',0.5],['D5',0.5],['C5',1],['A4',2]
-        ]
+        form: 'intro verse pre chorus chorus verse pre chorus chorus bridge chorus outro',
+        parts: {
+          intro: `E5:0.5 D5:0.5 C5:1 E5:0.5 D5:0.5 C5:1 | A4:1 C5:1 D5:2
+            E5:0.5 D5:0.5 C5:1 E5:0.5 D5:0.5 C5:1 | A4:2 R:2 |`,
+          verse: `E5:0.5 D5:0.5 C5:1 A4:1 C5:1 | D5:0.5 E5:0.5 D5:1 C5:2
+            G5:0.5 E5:0.5 D5:1 E5:1 D5:1 | C5:2 R:2
+            E5:0.5 D5:0.5 C5:1 E5:1 A4:1 | C5:0.5 D5:0.5 E5:1 G5:2
+            F5:1 E5:1 D5:1 C5:1 | D5:2 R:2 |`,
+          pre: `A4:1 C5:1 E5:1 D5:1 | C5:2 A4:2
+            G4:1 A4:1 C5:1 D5:1 | E5:2 R:2 |`,
+          chorus: `E5:0.5 D5:0.5 C5:1 E5:0.5 D5:0.5 C5:1 | A4:1 C5:1 D5:2
+            G5:0.5 E5:0.5 D5:1 E5:0.5 D5:0.5 C5:1 | A4:2 R:2
+            E5:0.5 D5:0.5 C5:1 E5:1 G5:1 | A5:1 G5:1 E5:2
+            D5:1 C5:1 A4:1 C5:1 | D5:2 R:2 |`,
+          bridge: `F4:1 A4:1 C5:1 A4:1 | G4:1 B4:1 D5:2
+            E5:1 D5:1 C5:1 A4:1 | C5:4 |`,
+          outro: `E5:0.5 D5:0.5 C5:1 E5:0.5 D5:0.5 C5:1 | A4:2 C5:2
+            D5:0.5 E5:0.5 G5:1 E5:2 | C5:4 |`
+        }
       },
 
-      // 2. 오케스트라 명곡 (10곡)
+      // ===== 오케스트라 명곡 (10곡) =====
       {
-        id: 'merry_go_round', cat: 'orch', title: '인생의 회전목마', subtitle: '하울의 움직이는 성 OST · Lv.2', bpm: 102,
-        notes: [
-          ['D4',1],['G4',1],['A#4',1],['D5',2],['C5',1],['A#4',1],['A4',1],['A#4',1],['G4',3],
-          ['G4',1],['A#4',1],['D5',1],['E5',2],['D5',1],['C5',1],['A#4',1],['C5',1],['A4',3],
-          ['A4',1],['C5',1],['D#5',1],['D5',2],['C5',1],['A#4',1],['A4',1],['G4',1],['F#4',2],['D4',1],
-          ['G4',1],['A#4',1],['D5',1],['C5',1],['A#4',1],['A4',1],['G4',3]
-        ]
+        id: 'merry_go_round', cat: 'orch', title: '인생의 회전목마', subtitle: '하울의 움직이는 성 OST · Lv.2', bpm: 102, bb: 3,
+        form: 'intro A A B A C B A outro',
+        parts: {
+          intro: `R:1 D4:1 G4:1 | A#4:2 D5:1
+            R:1 C5:1 A#4:1 | A4:2 R:1 |`,
+          A: `D4:1 G4:1 A#4:1 | D5:2 C5:1
+            A#4:1 A4:1 A#4:1 | G4:3
+            G4:1 A#4:1 D5:1 | E5:2 D5:1
+            C5:1 A#4:1 C5:1 | A4:3 |`,
+          B: `A4:1 C5:1 D#5:1 | D5:2 C5:1
+            A#4:1 A4:1 G4:1 | F#4:2 D4:1
+            G4:1 A#4:1 D5:1 | C5:2 A#4:1
+            A4:1 G4:1 F#4:1 | G4:3 |`,
+          C: `D5:1 G5:1 A#5:1 | G5:2 D5:1
+            C5:1 D#5:1 G5:1 | F5:2 D5:1
+            A#4:1 D5:1 F5:1 | D5:2 A#4:1
+            A4:1 C5:1 D#5:1 | D5:3 |`,
+          outro: `G4:1 A#4:1 D5:1 | C5:2 A#4:1
+            A4:1 G4:1 F#4:1 | G4:3 |`
+        }
       },
       {
         id: 'radetzky', cat: 'orch', title: '라데츠키 행진곡', subtitle: '요한 슈트라우스 1세 · Lv.2', bpm: 124,
-        notes: [
-          ['D5',0.5],['D5',0.5],['D5',0.5],['B4',0.5],['G4',1],['G4',1],
-          ['A4',0.5],['B4',0.5],['C5',0.5],['D5',0.5],['E5',1],['D5',1],
-          ['D5',0.5],['D5',0.5],['D5',0.5],['B4',0.5],['G4',1],['G4',1],
-          ['B4',0.5],['A4',0.5],['G4',1],['G4',2]
-        ]
+        form: 'intro A A1 B A A1 B A outro',
+        parts: {
+          intro: `G4:1 G4:1 D4:1 G4:1 | G4:2 R:2
+            D5:1 B4:1 G4:1 D4:1 | G4:2 R:2 |`,
+          A: `D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:1 D5:1
+            D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | B4:0.5 A4:0.5 G4:1 G4:2
+            D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:1 D5:1
+            D5:0.5 D5:0.5 D5:0.5 E5:0.5 F#5:1 G5:1 | G5:0.5 F#5:0.5 E5:0.5 D5:0.5 C5:1 A4:1 |`,
+          A1: `D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:1 D5:1
+            D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | B4:0.5 A4:0.5 G4:1 G4:2
+            D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:1 D5:1
+            D5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5:1 A5:1 | G5:2 R:2 |`,
+          B: `G4:1 G4:1 C5:1 C5:1 | D5:1 C5:1 B4:1 A4:1
+            G4:1 A4:1 B4:1 C5:1 | D5:2 R:2
+            E5:1 D5:1 C5:1 B4:1 | A4:1 B4:1 C5:2
+            D5:1 B4:1 G4:1 B4:1 | D5:2 R:2 |`,
+          outro: `D5:0.5 D5:0.5 D5:0.5 B4:0.5 G4:1 G4:1 | B4:0.5 A4:0.5 G4:1 G4:2
+            G4:1 B4:1 D5:1 G5:1 | G5:4 |`
+        }
       },
       {
         id: 'ode_to_joy', cat: 'orch', title: '환희의 송가 (교향곡 9번)', subtitle: '베토벤 · Lv.1', bpm: 110,
-        notes: [
-          ['E4',1],['E4',1],['F4',1],['G4',1],['G4',1],['F4',1],['E4',1],['D4',1],
-          ['C4',1],['C4',1],['D4',1],['E4',1],['E4',1.5],['D4',0.5],['D4',2],
-          ['E4',1],['E4',1],['F4',1],['G4',1],['G4',1],['F4',1],['E4',1],['D4',1],
-          ['C4',1],['C4',1],['D4',1],['E4',1],['D4',1.5],['C4',0.5],['C4',2]
-        ]
+        form: 'intro A Ahi B Ahi coda',
+        parts: {
+          intro: `C4:1 E4:1 G4:1 C5:1 | G4:2 E4:2
+            F4:1 A4:1 C5:1 F5:1 | C5:2 G4:2 |`,
+          A: `E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1
+            C4:1 C4:1 D4:1 E4:1 | E4:1.5 D4:0.5 D4:2
+            E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1
+            C4:1 C4:1 D4:1 E4:1 | D4:1.5 C4:0.5 C4:2
+            D4:1 D4:1 E4:1 C4:1 | D4:1 E4:0.5 F4:0.5 E4:1 C4:1
+            D4:1 E4:0.5 F4:0.5 E4:1 D4:1 | C4:1 D4:1 G4:2
+            E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1
+            C4:1 C4:1 D4:1 E4:1 | D4:1.5 C4:0.5 C4:2 |`,
+          Ahi: `E5:1 E5:1 F5:1 G5:1 | G5:1 F5:1 E5:1 D5:1
+            C5:1 C5:1 D5:1 E5:1 | E5:1.5 D5:0.5 D5:2
+            E5:1 E5:1 F5:1 G5:1 | G5:1 F5:1 E5:1 D5:1
+            C5:1 C5:1 D5:1 E5:1 | D5:1.5 C5:0.5 C5:2
+            D5:1 D5:1 E5:1 C5:1 | D5:1 E5:0.5 F5:0.5 E5:1 C5:1
+            D5:1 E5:0.5 F5:0.5 E5:1 D5:1 | C5:1 D5:1 G5:2
+            E5:1 E5:1 F5:1 G5:1 | G5:1 F5:1 E5:1 D5:1
+            C5:1 C5:1 D5:1 E5:1 | D5:1.5 C5:0.5 C5:2 |`,
+          B: `G4:1 G4:1 G4:1 D5:1 | E5:1 D5:1 C5:2
+            G4:1 G4:1 G4:1 D5:1 | E5:1 D5:1 C5:2
+            D5:1 D5:1 E5:1 C5:1 | D5:1 E5:0.5 F5:0.5 E5:1 C5:1
+            D5:1 E5:0.5 F5:0.5 E5:1 D5:1 | C5:1 D5:1 G4:2 |`,
+          coda: `C5:1 C5:1 D5:1 E5:1 | D5:1.5 C5:0.5 C5:2
+            G4:1 E4:1 C4:2 | C4:4 |`
+        }
       },
       {
         id: 'symphony5', cat: 'orch', title: '운명 교향곡 (5번 1악장)', subtitle: '베토벤 · Lv.2', bpm: 112,
-        notes: [
-          ['G4',0.5],['G4',0.5],['G4',0.5],['D#4',2.5],
-          ['F4',0.5],['F4',0.5],['F4',0.5],['D4',2.5],
-          ['G4',0.5],['G4',0.5],['G4',0.5],['D#4',0.5],['G#4',0.5],['G#4',0.5],['G#4',0.5],['G4',0.5],
-          ['C5',0.5],['C5',0.5],['C5',0.5],['G4',2]
-        ]
+        form: 'intro A A1 B A B A1 B coda',
+        parts: {
+          intro: `G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | R:4
+            G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | R:4 |`,
+          A: `G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | F4:0.5 F4:0.5 F4:0.5 D4:2.5
+            G4:0.5 G4:0.5 G4:0.5 D#4:1.5 R:1 | G4:0.5 G4:0.5 G4:0.5 D#4:0.5 G#4:0.5 G#4:0.5 G#4:0.5 G4:0.5
+            C5:0.5 C5:0.5 C5:0.5 G4:2.5 | R:4
+            G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | F4:0.5 F4:0.5 F4:0.5 D4:2.5 |`,
+          A1: `G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | F4:0.5 F4:0.5 F4:0.5 D4:2.5
+            G4:0.5 G4:0.5 G4:0.5 D#4:1.5 R:1 | G4:0.5 G4:0.5 G4:0.5 D#4:0.5 G#4:0.5 G#4:0.5 G#4:0.5 G4:0.5
+            C5:0.5 C5:0.5 C5:0.5 G4:2.5 | R:2 G4:1 A#4:1
+            C5:1 D#5:1 D5:1 C5:1 | A#4:2 G4:2 |`,
+          B: `C5:1 D#5:1 G4:1 C5:1 | D#5:2 C5:2
+            A#4:1 C5:1 D#5:1 C5:1 | A#4:2 G4:2
+            G#4:1 A#4:1 C5:1 D#5:1 | F5:2 D#5:2
+            D5:1 C5:1 A#4:1 G4:1 | G4:4 |`,
+          coda: `G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | F4:0.5 F4:0.5 F4:0.5 D4:2.5
+            G4:0.5 G4:0.5 G4:0.5 D#4:2.5 | C4:4 |`
+        }
       },
       {
-        id: 'spring', cat: 'orch', title: "사계 중 '봄' 1악장", subtitle: '비발디 · Lv.2', bpm: 114,
-        notes: [
-          ['C4',1],['E4',1],['E4',1],['E4',1],['D4',0.5],['C4',0.5],['G4',2],
-          ['G4',0.5],['F4',0.5],['E4',1],['E4',1],['E4',1],['D4',0.5],['C4',0.5],['G4',2],
-          ['G4',0.5],['F4',0.5],['E4',1],['F4',0.5],['G4',0.5],['F4',1],['E4',1],['D4',2]
-        ]
+        id: 'spring', cat: 'orch', title: '사계 중 '봄' 1악장', subtitle: '비발디 · Lv.2', bpm: 114,
+        form: 'intro A A1 B A A1 B A1 coda',
+        parts: {
+          intro: `C4:1 E4:1 G4:1 C5:1 | G4:2 E4:2
+            D4:1 F4:1 A4:1 D5:1 | A4:2 F4:2 |`,
+          A: `C4:1 E4:1 E4:1 E4:1 | D4:1 C4:1 G4:2
+            G4:1 F4:1 E4:1 E4:1 | E4:1 D4:1 C4:1 G4:1
+            R:1 G4:1 F4:1 E4:1 | F4:1 E4:1 D4:2
+            E4:1 F4:1 G4:1 E4:1 | C4:2 R:2 |`,
+          A1: `C5:1 E5:1 E5:1 E5:1 | D5:1 C5:1 G5:2
+            G5:1 F5:1 E5:1 E5:1 | E5:1 D5:1 C5:1 G5:1
+            R:1 G5:1 F5:1 E5:1 | F5:1 E5:1 D5:2
+            E5:1 F5:1 G5:1 E5:1 | C5:2 R:2 |`,
+          B: `G4:1 B4:1 D5:1 B4:1 | C5:2 B4:2
+            A4:1 G4:1 F#4:1 G4:1 | A4:2 D4:2
+            G4:1 B4:1 D5:1 G5:1 | F#5:1 E5:1 D5:2
+            C5:1 B4:1 A4:1 G4:1 | G4:2 R:2 |`,
+          coda: `C5:1 E5:1 D5:1 C5:1 | G4:2 E4:2
+            C4:1 E4:1 G4:1 C5:1 | C5:4 |`
+        }
       },
       {
         id: 'canon', cat: 'orch', title: '캐논 변주곡', subtitle: '파헬벨 · Lv.2', bpm: 94,
-        notes: [
-          ['E5',1],['D5',1],['C5',1],['B4',1],['A4',1],['G4',1],['A4',1],['B4',1],
-          ['C5',1],['B4',1],['A4',1],['G4',1],['F4',1],['E4',1],['F4',1],['D4',1],
-          ['C4',0.5],['E4',0.5],['G4',0.5],['F4',0.5],['E4',0.5],['C4',0.5],['E4',0.5],['D4',0.5],
-          ['C4',0.5],['A4',0.5],['G4',0.5],['F4',0.5],['E4',0.5],['D4',0.5],['E4',0.5],['B4',0.5],['C5',2]
-        ]
+        form: 'intro theme var2 theme var3 theme var2 theme coda',
+        parts: {
+          intro: `F#5:2 E5:2 | D5:2 C#5:2
+            B4:2 A4:2 | B4:2 C#5:2 |`,
+          theme: `D5:2 F#5:2 | E5:2 D5:2
+            B4:2 D5:2 | A4:2 C#5:2
+            F#5:2 E5:2 | D5:2 C#5:2
+            B4:2 A4:2 | B4:2 C#5:2 |`,
+          var2: `D5:1 C#5:1 D5:1 E5:1 | F#5:1 E5:1 D5:1 C#5:1
+            B4:1 A4:1 B4:1 C#5:1 | D5:1 C#5:1 B4:1 A4:1
+            G4:1 F#4:1 G4:1 A4:1 | B4:1 A4:1 G4:1 F#4:1
+            E4:1 F#4:1 G4:1 A4:1 | B4:1 C#5:1 D5:2 |`,
+          var3: `D5:0.5 E5:0.5 F#5:0.5 E5:0.5 D5:1 A4:1 | B4:0.5 C#5:0.5 D5:0.5 C#5:0.5 B4:1 F#4:1
+            G4:0.5 A4:0.5 B4:0.5 A4:0.5 G4:1 D4:1 | E4:0.5 F#4:0.5 G4:0.5 A4:0.5 B4:2
+            D5:0.5 E5:0.5 F#5:0.5 G5:0.5 F#5:1 D5:1 | E5:0.5 D5:0.5 C#5:0.5 B4:0.5 A4:2
+            B4:0.5 A4:0.5 G4:0.5 F#4:0.5 E4:2 | F#4:0.5 G4:0.5 A4:0.5 B4:0.5 C#5:2 |`,
+          coda: `D5:2 F#5:2 | E5:2 D5:2
+            B4:2 D5:2 | D5:4 |`
+        }
       },
       {
         id: 'cancan', cat: 'orch', title: '캉캉 (천국과 지옥 서곡)', subtitle: '오펜바흐 · Lv.2', bpm: 132,
-        notes: [
-          ['C4',1],['C4',1],['D4',0.5],['F4',0.5],['E4',0.5],['D4',0.5],
-          ['G4',1],['G4',1],['G4',0.5],['A4',0.5],['E4',0.5],['F4',0.5],
-          ['D4',1],['D4',1],['D4',0.5],['F4',0.5],['E4',0.5],['D4',0.5],
-          ['C4',1],['C5',1],['B4',0.5],['A4',0.5],['G4',1]
-        ]
+        form: 'intro A A B A B A B coda',
+        parts: {
+          intro: `C4:0.5 C4:0.5 C4:0.5 C4:0.5 C4:1 E4:1 | G4:0.5 G4:0.5 G4:0.5 G4:0.5 E4:1 C4:1
+            D4:0.5 D4:0.5 D4:0.5 D4:0.5 F4:1 A4:1 | G4:2 R:2 |`,
+          A: `C4:1 C4:1 D4:0.5 F4:0.5 E4:0.5 D4:0.5 | G4:1 G4:1 G4:0.5 A4:0.5 E4:0.5 F4:0.5
+            D4:1 D4:1 D4:0.5 F4:0.5 E4:0.5 D4:0.5 | C4:1 C5:1 B4:0.5 A4:0.5 G4:1
+            C4:1 C4:1 D4:0.5 F4:0.5 E4:0.5 D4:0.5 | G4:1 G4:1 G4:0.5 A4:0.5 E4:0.5 F4:0.5
+            D4:1 D4:1 D4:0.5 F4:0.5 E4:0.5 D4:0.5 | C4:1 C5:1 B4:0.5 A4:0.5 G4:1 |`,
+          B: `F4:1 F4:1 G4:0.5 A4:0.5 A#4:1 | A4:1 G4:1 F4:2
+            E4:1 E4:1 F4:0.5 G4:0.5 C5:1 | B4:1 A4:1 G4:2
+            F4:1 A4:1 C5:1 A4:1 | A#4:1 A4:1 G4:2
+            E4:1 G4:1 C5:1 G4:1 | F4:2 R:2 |`,
+          coda: `C5:1 B4:1 A4:1 G4:1 | C4:1 E4:1 G4:1 C5:1
+            C5:2 G4:2 | C4:4 |`
+        }
       },
       {
         id: 'humoresque', cat: 'orch', title: '유모레스크', subtitle: '드보르자크 · Lv.2', bpm: 100,
-        notes: [
-          ['E4',0.75],['G4',0.25],['A4',0.75],['G4',0.25],['C5',0.75],['A4',0.25],['G4',1],
-          ['E4',0.75],['G4',0.25],['A4',0.75],['G4',0.25],['E4',2],
-          ['D4',0.75],['E4',0.25],['F4',0.75],['E4',0.25],['D4',0.75],['E4',0.25],['C4',2]
-        ]
+        form: 'intro A B A B A B A coda',
+        parts: {
+          intro: `E4:2 G4:2 | A4:0.75 G4:0.25 E4:3
+            D4:2 E4:2 | C4:2 R:2 |`,
+          A: `E4:0.75 G4:0.25 A4:0.75 G4:0.25 C5:0.75 A4:0.25 G4:1 | E4:0.75 G4:0.25 A4:0.75 G4:0.25 E4:2
+            D4:0.75 E4:0.25 F4:0.75 E4:0.25 D4:0.75 E4:0.25 C4:1 | D4:0.75 E4:0.25 D4:0.75 C4:0.25 R:2
+            E4:0.75 G4:0.25 A4:0.75 G4:0.25 C5:0.75 A4:0.25 G4:1 | E4:0.75 G4:0.25 A4:0.75 G4:0.25 G4:2
+            A4:0.75 G4:0.25 F4:0.75 E4:0.25 D4:0.75 E4:0.25 C4:1 | C4:2 R:2 |`,
+          B: `G4:1 G4:1 A4:1 B4:1 | C5:1 B4:1 A4:2
+            G4:1 A4:1 B4:1 C5:1 | D5:2 R:2
+            D5:0.75 C5:0.25 B4:0.75 A4:0.25 G4:2 | A4:0.75 B4:0.25 C5:0.75 B4:0.25 A4:2
+            G4:0.75 A4:0.25 G4:0.75 F4:0.25 E4:2 | D4:2 R:2 |`,
+          coda: `E4:0.75 G4:0.25 A4:0.75 G4:0.25 C5:2 | E4:0.75 G4:0.25 A4:0.75 G4:0.25 E4:2
+            D4:0.75 E4:0.25 D4:0.75 C4:0.25 C4:2 | C4:4 |`
+        }
       },
       {
         id: 'new_world', cat: 'orch', title: '신세계 교향곡 2악장 (라르고)', subtitle: '드보르자크 · Lv.1', bpm: 80,
-        notes: [
-          ['E4',1.5],['G4',0.5],['G4',2],['E4',1.5],['D4',0.5],['C4',2],
-          ['D4',1],['E4',1],['G4',1],['E4',1],['D4',4],
-          ['E4',1.5],['G4',0.5],['G4',2],['E4',1.5],['D4',0.5],['C4',2],
-          ['D4',1],['E4',1],['D4',1.5],['C4',0.5],['C4',3]
-        ]
+        form: 'intro A B A B A coda',
+        parts: {
+          intro: `C4:2 E4:2 | G4:2 R:2
+            D4:2 E4:2 | C4:2 R:2 |`,
+          A: `E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2
+            D4:1 E4:1 G4:1 E4:1 | D4:3 R:1
+            E4:1.5 G4:0.5 G4:2 | A4:1.5 G4:0.5 E4:2
+            D4:1 E4:1 C4:1 D4:1 | C4:3 R:1
+            E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2
+            D4:1 E4:1 G4:1 E4:1 | D4:3 R:1
+            E4:1.5 G4:0.5 A4:2 | G4:1.5 E4:0.5 D4:2
+            E4:1 G4:1 D4:1 E4:1 | C4:3 R:1 |`,
+          B: `G4:2 C5:2 | B4:1.5 A4:0.5 G4:2
+            A4:2 C5:2 | G4:3 R:1
+            E4:1.5 G4:0.5 A4:2 | G4:1.5 E4:0.5 D4:2
+            E4:1 G4:1 D4:1 E4:1 | C4:3 R:1 |`,
+          coda: `E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2
+            D4:1 E4:1 C4:2 | C4:4 |`
+        }
       },
       {
         id: 'nutcracker', cat: 'orch', title: '호두까기 인형 행진곡', subtitle: '차이콥스키 · Lv.2', bpm: 120,
-        notes: [
-          ['G4',1],['G4',1],['G4',0.5],['A4',0.5],['B4',1],['G4',1],
-          ['D5',1],['D5',1],['D5',0.5],['E5',0.5],['C5',1],['A4',1],
-          ['G4',1],['E5',1],['D5',1],['C5',1],['B4',1],['A4',1],['G4',2]
-        ]
+        form: 'intro A B A B A B A coda',
+        parts: {
+          intro: `G4:1 G4:1 G4:1 R:1 | D5:1 D5:1 D5:1 R:1
+            G4:1 G4:1 G4:0.5 A4:0.5 B4:1 | G4:2 R:2 |`,
+          A: `G4:0.5 G4:0.5 G4:0.5 A4:0.5 B4:1 G4:1 | D5:0.5 D5:0.5 D5:0.5 E5:0.5 C5:1 A4:1
+            G4:1 E5:1 D5:1 C5:1 | B4:1 A4:1 G4:2
+            G4:0.5 G4:0.5 G4:0.5 A4:0.5 B4:1 G4:1 | D5:0.5 D5:0.5 D5:0.5 E5:0.5 C5:1 A4:1
+            G4:1 E5:1 D5:1 C5:1 | B4:1 A4:1 G4:2 |`,
+          B: `C5:0.5 C5:0.5 C5:0.5 D5:0.5 E5:1 C5:1 | G5:0.5 G5:0.5 G5:0.5 A5:0.5 G5:1 E5:1
+            D5:0.5 D5:0.5 D5:0.5 E5:0.5 F5:1 D5:1 | C5:1 B4:1 C5:2
+            C5:0.5 C5:0.5 C5:0.5 D5:0.5 E5:1 C5:1 | G5:0.5 G5:0.5 G5:0.5 A5:0.5 G5:1 E5:1
+            D5:1 F5:1 E5:1 D5:1 | C5:2 G4:2 |`,
+          coda: `G4:0.5 G4:0.5 G4:0.5 A4:0.5 B4:1 G4:1 | D5:0.5 D5:0.5 D5:0.5 E5:0.5 C5:1 A4:1
+            G4:1 B4:1 D5:1 G5:1 | G5:4 |`
+        }
       },
 
-      // 3. 크리스마스 음악 (10곡)
+      // ===== 크리스마스 음악 (10곡) =====
       {
         id: 'jingle_bells', cat: 'xmas', title: '징글벨 (Jingle Bells)', subtitle: '신나는 캐롤 · Lv.1', bpm: 120,
-        notes: [
-          ['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],
-          ['E4',1],['G4',1],['C4',1.5],['D4',0.5],['E4',4],
-          ['F4',1],['F4',1],['F4',1.5],['F4',0.5],['F4',1],['E4',1],['E4',1],['E4',0.5],['E4',0.5],
-          ['E4',1],['D4',1],['D4',1],['E4',1],['D4',2],['G4',2]
-        ]
+        form: 'intro verse chorus verse chorus bridge chorus verse chorus chorus outro',
+        parts: {
+          intro: `E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:1 R:1 | E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:1 R:1
+            G4:1 C4:1 D4:1 E4:1 | E4:2 R:2 |`,
+          verse: `E4:1 E4:1 E4:2 | E4:1 E4:1 E4:2
+            E4:1 G4:1 C4:1.5 D4:0.5 | E4:4
+            F4:1 F4:1 F4:1.5 F4:0.5 | F4:1 E4:1 E4:1 E4:0.5 E4:0.5
+            E4:1 D4:1 D4:1 E4:1 | D4:2 G4:2 |`,
+          chorus: `E4:1 E4:1 E4:2 | E4:1 E4:1 E4:2
+            E4:1 G4:1 C4:1 D4:1 | E4:4
+            F4:1 F4:1 F4:1 F4:1 | F4:1 E4:1 E4:1 E4:1
+            E4:1 D4:1 D4:1 E4:1 | D4:2 G4:2 |`,
+          bridge: `F4:1 F4:1 F4:1.5 F4:0.5 | F4:1 E4:1 E4:1 E4:1
+            D4:1 D4:1 E4:1 D4:1 | G4:2 R:2 |`,
+          outro: `E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:1 R:1 | G4:1 C4:1 D4:1 E4:1
+            D4:1 D4:1 E4:1 D4:1 | C4:4 |`
+        }
       },
       {
-        id: 'santa_claus', cat: 'xmas', title: '울면 안 돼', subtitle: 'Santa Claus Is Comin\' to Town · Lv.1', bpm: 116,
-        notes: [
-          ['G4',0.5],['E4',0.5],['F4',0.5],['G4',1],['G4',1],['G4',0.5],
-          ['A4',0.5],['B4',0.5],['C5',1],['C5',1],['C5',1],
-          ['E4',0.5],['F4',0.5],['G4',1],['G4',1],['G4',0.5],['A4',0.5],['G4',0.5],['F4',1.5],['F4',2],
-          ['E4',1],['G4',1],['C4',1],['E4',1],['D4',1],['F4',1],['B4',1],['C5',2]
-        ]
+        id: 'santa_claus', cat: 'xmas', title: '울면 안 돼', subtitle: 'Santa Claus Is Comin' to Town · Lv.1', bpm: 116,
+        form: 'intro verse chorus verse chorus bridge chorus verse chorus outro',
+        parts: {
+          intro: `R:1 G4:1 E4:1 G4:1 | G4:2 R:2
+            R:1 G4:1 A4:1 B4:1 | C5:2 R:2 |`,
+          verse: `G4:0.5 E4:0.5 G4:1 G4:1 G4:1 | G4:0.5 A4:0.5 B4:1 C5:2
+            E4:0.5 F4:0.5 G4:1 G4:1 G4:1 | G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:2
+            G4:1 G4:1 A4:1 B4:1 | C5:1 C5:1 C5:2
+            E4:1 F4:1 G4:1 G4:1 | G4:1 A4:1 G4:0.5 F4:0.5 E4:1 |`,
+          chorus: `C5:1 C5:1 C5:1 C5:1 | C5:1 B4:1 A4:1 G4:1
+            G4:0.5 A4:0.5 G4:0.5 E4:0.5 D4:2 | E4:1 G4:1 C4:1 E4:1
+            D4:1 F4:1 B4:1 C5:1 | C5:1 B4:1 A4:1 G4:1
+            A4:0.5 B4:0.5 A4:0.5 G4:0.5 E4:1 D4:1 | C4:2 R:2 |`,
+          bridge: `E4:1 E4:1 E4:1 E4:1 | F4:1 F4:1 F4:2
+            G4:1 G4:1 A4:1 B4:1 | C5:2 G4:2 |`,
+          outro: `C5:1 C5:1 C5:1 C5:1 | C5:1 B4:1 A4:1 G4:1
+            E4:1 G4:1 C4:2 | C4:4 |`
+        }
       },
       {
         id: 'rudolph', cat: 'xmas', title: '루돌프 사슴코', subtitle: '크리스마스 인기 캐롤 · Lv.1', bpm: 116,
-        notes: [
-          ['G4',0.5],['A4',1],['G4',0.5],['E4',1],['C5',1],['A4',1],['G4',3],
-          ['G4',0.5],['A4',0.5],['G4',0.5],['A4',0.5],['G4',1],['C5',1],['B4',3],
-          ['F4',0.5],['G4',1],['F4',0.5],['D4',1],['B4',1],['A4',1],['G4',3],
-          ['G4',0.5],['A4',0.5],['G4',0.5],['A4',0.5],['G4',1],['A4',1],['E4',3]
-        ]
+        form: 'intro verse verse2 chorus verse2 chorus bridge chorus outro',
+        parts: {
+          intro: `R:1 G4:0.5 A4:0.5 G4:1 R:1 | E4:2 R:2
+            R:1 G4:0.5 A4:0.5 G4:1 R:1 | C5:2 R:2 |`,
+          verse: `G4:0.5 A4:1 G4:0.5 E4:1 C5:0.5 A4:0.5 | G4:2 R:2
+            G4:0.5 A4:0.5 G4:0.5 A4:0.5 G4:1 C5:1 | B4:2 R:2
+            F4:0.5 G4:1 F4:0.5 D4:1 B4:1 | G4:2 R:2
+            G4:0.5 A4:0.5 G4:0.5 A4:0.5 G4:1 A4:1 | E4:2 R:2 |`,
+          verse2: `C5:1 C5:1 C5:2 | C5:1 B4:1 A4:2
+            G4:0.5 A4:0.5 G4:0.5 A4:0.5 G4:1 C5:1 | B4:2 R:2
+            A4:1 A4:1 A4:2 | A4:1 G4:1 E4:2
+            D4:0.5 E4:0.5 F4:0.5 G4:0.5 A4:2 | G4:2 R:2 |`,
+          chorus: `G4:1 G4:1 G4:1 G4:1 | A4:1 G4:1 E4:2
+            C5:1 C5:1 B4:1 A4:1 | G4:2 R:2
+            G4:1 G4:1 A4:1 B4:1 | C5:1 B4:1 A4:2
+            G4:1 A4:1 E4:1 D4:1 | C4:2 R:2 |`,
+          bridge: `E4:1 E4:1 G4:1 G4:1 | F4:1 E4:1 D4:2
+            E4:1 G4:1 A4:1 B4:1 | C5:2 R:2 |`,
+          outro: `G4:1 G4:1 A4:1 G4:1 | E4:1 D4:1 C4:2
+            G4:1 A4:1 E4:2 | C4:4 |`
+        }
       },
       {
-        id: 'silent_night', cat: 'xmas', title: '고요한 밤 거룩한 밤', subtitle: '서정적인 캐롤 · Lv.1', bpm: 84,
-        notes: [
-          ['G4',1.5],['A4',0.5],['G4',1],['E4',3],['G4',1.5],['A4',0.5],['G4',1],['E4',3],
-          ['D5',2],['D5',1],['B4',3],['C5',2],['C5',1],['G4',3],
-          ['A4',2],['A4',1],['C5',1.5],['B4',0.5],['A4',1],['G4',1.5],['A4',0.5],['G4',1],['E4',3]
-        ]
+        id: 'silent_night', cat: 'xmas', title: '고요한 밤 거룩한 밤', subtitle: '서정적인 캐롤 · Lv.1', bpm: 84, bb: 3,
+        form: 'intro verse verse interlude verse verse outro',
+        parts: {
+          intro: `G4:1.5 A4:0.5 G4:1 | E4:3
+            R:1 D4:1 E4:1 | G4:3 |`,
+          verse: `G4:1.5 A4:0.5 G4:1 | E4:3
+            G4:1.5 A4:0.5 G4:1 | E4:3
+            D5:2 B4:1 | C5:2 G4:1
+            A4:2 A4:1 | C5:1.5 B4:0.5 A4:1
+            G4:1.5 A4:0.5 G4:1 | E4:3
+            A4:2 A4:1 | C5:1.5 B4:0.5 A4:1
+            G4:1.5 A4:0.5 G4:1 | E4:3
+            D5:2 B4:1 | C5:3 |`,
+          interlude: `C5:2 C5:1 | G4:2 G4:1
+            A4:2 A4:1 | G4:3 |`,
+          outro: `G4:1.5 A4:0.5 G4:1 | E4:3
+            D5:2 B4:1 | C5:3 |`
+        }
       },
       {
-        id: 'we_wish', cat: 'xmas', title: 'We Wish You a Merry Christmas', subtitle: '축하 캐롤 · Lv.1', bpm: 120,
-        notes: [
-          ['D4',1],['G4',1],['G4',0.5],['A4',0.5],['G4',0.5],['F#4',0.5],['E4',1],['E4',1],['E4',1],
-          ['A4',1],['A4',0.5],['B4',0.5],['A4',0.5],['G4',0.5],['F#4',1],['D4',1],['D4',1],
-          ['B4',1],['B4',0.5],['C5',0.5],['B4',0.5],['A4',0.5],['G4',1],['E4',1],['D4',0.5],['D4',0.5],
-          ['E4',1],['A4',1],['F#4',1],['G4',2]
-        ]
+        id: 'we_wish', cat: 'xmas', title: 'We Wish You a Merry Christmas', subtitle: '축하 캐롤 · Lv.1', bpm: 112, bb: 3,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `R:1 D4:1 G4:1 | G4:2 R:1
+            R:1 D4:1 G4:1 | A4:2 R:1 |`,
+          A: `D4:1 G4:1 G4:1 | A4:1 G4:1 F#4:1
+            E4:1 E4:1 E4:1 | E4:1 R:2
+            D4:1 G4:1 G4:1 | A4:1 G4:1 F#4:1
+            E4:1 E4:1 E4:1 | E4:1 R:2 |`,
+          B: `G4:2 G4:1 | G4:1 A4:1 G4:1
+            F4:1 E4:1 D4:1 | E4:2 R:1
+            E4:1 E4:1 D4:1 | C4:1 D4:1 E4:1
+            D4:2 G4:1 | G4:2 R:1 |`,
+          coda: `D4:1 G4:1 G4:1 | A4:1 G4:1 F#4:1
+            E4:1 D4:1 C4:1 | C4:3 |`
+        }
       },
       {
         id: 'look_out_window', cat: 'xmas', title: '창밖을 보라', subtitle: '겨울 동요 · Lv.1', bpm: 112,
-        notes: [
-          ['G4',1],['E4',0.5],['F4',0.5],['G4',1],['C5',1],['A4',0.5],['C5',0.5],['G4',2],
-          ['F4',0.5],['E4',0.5],['D4',0.5],['E4',0.5],['F4',1],['A4',1],['G4',1],['E4',1],['D4',2],
-          ['G4',1],['E4',0.5],['F4',0.5],['G4',1],['C5',1],['A4',0.5],['C5',0.5],['G4',2],
-          ['F4',0.5],['G4',0.5],['A4',0.5],['B4',0.5],['C5',2]
-        ]
+        form: 'intro A B A B A B A coda',
+        parts: {
+          intro: `R:1 G4:1 C5:1 R:1 | A4:2 R:2
+            R:1 G4:1 C5:1 R:1 | C5:2 R:2 |`,
+          A: `G4:1 E4:0.5 F4:0.5 G4:1 C5:1 | A4:0.5 C5:0.5 G4:3
+            F4:0.5 E4:0.5 D4:0.5 E4:0.5 F4:1 A4:1 | G4:1 E4:1 D4:2
+            G4:1 E4:0.5 F4:0.5 G4:1 C5:1 | A4:0.5 C5:0.5 G4:3
+            F4:0.5 G4:0.5 A4:0.5 B4:0.5 C5:2 | C5:2 R:2 |`,
+          B: `E5:1 D5:1 C5:1 G4:1 | A4:1 C5:2 R:1
+            F4:1 A4:1 G4:1 E4:1 | D4:2 R:2
+            E5:1 D5:1 C5:1 G4:1 | A4:1 C5:1 D5:2
+            C5:1 B4:1 A4:1 G4:1 | G4:2 R:2 |`,
+          coda: `G4:1 E4:1 G4:1 C5:1 | A4:1 C5:1 G4:2
+            F4:1 G4:1 A4:1 B4:1 | C5:4 |`
+        }
       },
       {
         id: 'joy_to_world', cat: 'xmas', title: '기쁘다 구주 오셨네', subtitle: 'Joy to the World · Lv.2', bpm: 108,
-        notes: [
-          ['C5',1.5],['B4',0.75],['A4',0.25],['G4',1.5],['F4',0.5],['E4',1],['D4',1],['C4',2],
-          ['G4',0.5],['A4',1.5],['A4',0.5],['B4',1.5],['B4',0.5],['C5',2],
-          ['C5',0.5],['C5',0.5],['B4',0.5],['A4',0.5],['G4',0.75],['F4',0.25],['E4',1],['C5',1],['G4',1],['E4',1],['C4',2]
-        ]
+        form: 'intro A B A B A B A coda',
+        parts: {
+          intro: `R:1 G4:1 C5:1 R:1 | C5:2 R:2
+            R:1 G4:1 C5:1 R:1 | E4:2 R:2 |`,
+          A: `C5:2 B4:1 A4:1 | G4:1.5 F4:0.5 E4:1 D4:1
+            C4:3 R:1 | G4:1 A4:1 B4:1 C5:1
+            C5:2 B4:1 A4:1 | G4:1.5 F4:0.5 E4:1 D4:1
+            C4:3 R:1 | C4:2 R:2 |`,
+          B: `G4:1 G4:1 A4:1 B4:1 | C5:2 B4:2
+            A4:1 A4:1 B4:1 C5:1 | D5:2 R:2
+            C5:1 B4:1 A4:1 G4:1 | F4:1 E4:1 D4:2
+            E4:1 F4:1 G4:2 | C4:2 R:2 |`,
+          coda: `C5:2 B4:1 A4:1 | G4:1 F4:1 E4:2
+            D4:1 E4:1 F4:1 G4:1 | C4:4 |`
+        }
       },
       {
         id: 'let_it_go', cat: 'xmas', title: 'Let It Go (겨울왕국 OST)', subtitle: '겨울 대표 인기곡 · Lv.2', bpm: 116,
-        notes: [
-          ['E5',1],['F5',1],['G5',2],['C5',1],['A5',1],['G5',2],
-          ['F5',1],['F5',1],['F5',1],['E5',0.5],['D5',0.5],['E5',2],
-          ['E5',1],['F5',1],['G5',2],['C5',1],['B5',1],['A5',2],
-          ['G5',1],['A5',1],['G5',1],['F5',1],['E5',2]
-        ]
+        form: 'intro verse chorus verse chorus bridge chorus verse chorus outro',
+        parts: {
+          intro: `R:2 E5:1 G5:1 | E5:2 R:2
+            R:2 F5:1 A5:1 | G5:2 R:2 |`,
+          verse: `E5:1 F5:1 G5:2 | C5:1 A5:1 G5:2
+            F5:1 F5:1 F5:1 E5:0.5 D5:0.5 | E5:4
+            E5:1 F5:1 G5:2 | C5:1 B5:1 A5:2
+            G5:1 A5:1 G5:1 F5:1 | E5:2 R:2 |`,
+          chorus: `E5:1 E5:1 F5:1 G5:1 | G5:2 E5:2
+            F5:1 F5:1 F5:1 E5:0.5 D5:0.5 | E5:2 R:2
+            E5:1 F5:1 G5:1 A5:1 | A5:2 G5:2
+            F5:1 E5:1 D5:1 E5:1 | C5:2 R:2 |`,
+          bridge: `D5:1 E5:1 F5:1 D5:1 | E5:2 C5:2
+            A4:1 C5:1 F5:1 E5:1 | D5:2 R:2 |`,
+          outro: `E5:1 E5:1 F5:1 G5:1 | G5:2 E5:2
+            F5:1 E5:1 D5:1 C5:1 | C5:4 |`
+        }
       },
       {
         id: 'last_christmas', cat: 'xmas', title: 'Last Christmas', subtitle: 'Wham! · Lv.2', bpm: 108,
-        notes: [
-          ['E5',1.5],['E5',1.5],['D5',1],['A4',0.5],['E5',0.5],['E5',0.5],['F5',0.5],['D5',2],
-          ['D5',1.5],['D5',1],['E5',0.5],['F5',0.5],['E5',0.5],['D5',0.5],['C5',2],
-          ['E5',1],['D5',1],['C5',1],['B4',1],['A4',1],['G4',1],['C5',2]
-        ]
+        form: 'intro verse chorus verse chorus bridge chorus verse chorus outro',
+        parts: {
+          intro: `R:2 E5:1 D5:1 | C5:2 R:2
+            R:2 E5:1 D5:1 | A4:2 R:2 |`,
+          verse: `E5:1.5 E5:1.5 D5:1 | A4:0.5 E5:0.5 E5:0.5 F5:0.5 D5:2
+            D5:1.5 D5:1 E5:0.5 F5:1 | E5:0.5 D5:0.5 C5:3
+            E5:1 D5:1 C5:1 B4:1 | A4:1 G4:1 C5:2
+            E5:1.5 E5:1.5 D5:1 | A4:0.5 E5:0.5 E5:0.5 F5:0.5 D5:2 |`,
+          chorus: `C5:1 C5:1 C5:1 C5:1 | D5:1 E5:1 D5:2
+            E5:1 E5:1 E5:1 D5:1 | C5:2 A4:2
+            G4:1 A4:1 C5:1 D5:1 | E5:1 D5:1 C5:2
+            D5:1 E5:1 G5:1 F5:1 | E5:2 R:2 |`,
+          bridge: `A4:1 C5:1 E5:1 A5:1 | G5:1 E5:1 C5:2
+            D5:1 E5:1 F5:1 D5:1 | D5:2 R:2 |`,
+          outro: `E5:1 D5:1 C5:1 A4:1 | C5:2 D5:2
+            E5:1 D5:1 C5:1 G4:1 | C5:4 |`
+        }
       },
       {
         id: 'all_i_want', cat: 'xmas', title: 'All I Want for Christmas Is You', subtitle: '머라이어 캐리 · Lv.2', bpm: 130,
-        notes: [
-          ['G4',0.5],['B4',0.5],['D5',1],['F#5',1],['G5',1],['F#5',0.5],['E5',0.5],['D5',2],
-          ['E5',0.5],['D5',0.5],['C5',1],['B4',1],['A4',1],['G4',2],
-          ['D5',0.5],['E5',0.5],['G5',1],['A5',1],['G5',1],['E5',1],['D5',2]
-        ]
-      }
+        form: 'intro verse chorus verse chorus bridge chorus verse chorus outro',
+        parts: {
+          intro: `R:1 G4:1 B4:1 D5:1 | G5:2 R:2
+            R:1 G4:1 B4:1 D5:1 | F#5:2 R:2 |`,
+          verse: `G4:0.5 B4:0.5 D5:1 F#5:1 G5:1 | F#5:0.5 E5:0.5 D5:3
+            E5:0.5 D5:0.5 C5:1 B4:1 A4:1 | G4:2 R:2
+            G4:0.5 B4:0.5 D5:1 F#5:1 G5:1 | F#5:0.5 E5:0.5 D5:3
+            E5:0.5 D5:0.5 C5:1 B4:1 D5:1 | C5:2 R:2 |`,
+          chorus: `D5:0.5 E5:0.5 G5:1 A5:1 G5:1 | E5:1 D5:1 C5:2
+            D5:0.5 E5:0.5 G5:1 A5:0.5 G5:0.5 E5:1 | D5:2 R:2
+            G5:0.5 A5:0.5 G5:1 E5:1 D5:1 | E5:1 D5:1 C5:2
+            B4:1 C5:1 D5:1 E5:1 | D5:2 R:2 |`,
+          bridge: `G4:1 B4:1 D5:1 G5:1 | A5:1 G5:1 E5:2
+            F#5:1 E5:1 D5:1 C5:1 | D5:2 R:2 |`,
+          outro: `D5:0.5 E5:0.5 G5:1 A5:1 G5:1 | E5:1 D5:1 C5:2
+            B4:1 C5:1 D5:2 | C5:4 |`
+        }
+      },
     ];
 
     // ---------- Audio Engine (그랜드피아노 + 스트링 + 첼로/베이스 + 리버브) ----------
@@ -1295,6 +1742,7 @@
     const MAX_PARTICLES = 460;
     const NAME_KEY = 'pianoPlayerName';
     const HAND_KEY = 'pianoHandMode';
+    const SPEED_KEY = 'pianoSpeed';
 
     const keyboardEl = document.getElementById('keyboard');
     const keyEls = {};
@@ -1447,26 +1895,26 @@
       }));
     }
 
-    function melodyBeatList() {
+    function melodyBeatList(notes) {
       const out = [];
       let cursor = 0;
-      currentSong.notes.forEach(([name, beats]) => {
+      notes.forEach(([name, beats]) => {
         const midi = NAME_TO_MIDI[name];
-        if (midi == null) return;
-        out.push({ midi, start: cursor, dur: beats });
-        cursor += beats;
+        if (midi != null) out.push({ midi, start: cursor, dur: beats });
+        cursor += beats;          // 쉼표도 박자를 진행시킨다
       });
       return { notes: out, totalBeats: cursor };
     }
 
     function computeBarChords(melNotes, totalBeats, key) {
       const chords = diatonicChords(key.tonic, key.minor);
-      const barCount = Math.max(1, Math.ceil(totalBeats / 4));
+      const bb = songBeatsPerBar(currentSong);
+      const barCount = Math.max(1, Math.ceil(totalBeats / bb));
       const barChords = [];
       let prev = null;
 
       for (let bar = 0; bar < barCount; bar++) {
-        const b0 = bar * 4, b1 = b0 + 4;
+        const b0 = bar * bb, b1 = b0 + bb;
         const inBar = melNotes.filter(n => n.start < b1 && n.start + n.dur > b0);
         let best = chords[0], bestScore = -Infinity;
         chords.forEach(ch => {
@@ -1494,10 +1942,11 @@
     function buildAccompaniment(barChords, totalBeats) {
       accompaniment = [];
       const spb = 60 / currentSong.bpm;
+      const bb = songBeatsPerBar(currentSong);
 
       barChords.forEach((ch, bar) => {
-        const t0 = bar * 4 * spb;
-        const barBeats = Math.min(4, Math.max(0.5, totalBeats - bar * 4));
+        const t0 = bar * bb * spb;
+        const barBeats = Math.min(bb, Math.max(0.5, totalBeats - bar * bb));
         const barDur = barBeats * spb;
         const rootMidi = 36 + ch.rootPc;
         const padRoot = 60 + ch.rootPc;
@@ -1521,21 +1970,28 @@
       accompaniment.sort((a, b) => a.time - b.time);
     }
 
-    // 왼손 반주 패턴: 근음(1박) + 5도(3박), 4마디마다 근음+5도 동시 화음
+    // 왼손 반주 패턴: 4/4는 근음(1박) + 5도/3도(3박), 3/4는 근음 + 5도 + 3도(한 박씩)
     function buildLeftHand(barChords, totalBeats) {
       const out = [];
+      const bb = songBeatsPerBar(currentSong);
       barChords.forEach((ch, bar) => {
-        const b0 = bar * 4;
-        const avail = Math.min(4, totalBeats - b0);
+        const b0 = bar * bb;
+        const avail = Math.min(bb, totalBeats - b0);
         if (avail <= 0.01) return;
         const rootMidi = 48 + ch.rootPc;                        // C3 ~ B3
         const fifthMidi = 48 + ((ch.rootPc + 7) % 12);
         const thirdMidi = 48 + ch.pcs[1];
 
-        if (avail >= 3.5) {
-          out.push({ midi: rootMidi, start: b0, dur: 1.9 });
-          if (bar > 0 && bar % 4 === 0) out.push({ midi: fifthMidi, start: b0, dur: 1.9 });   // 2마디 이후부터 두 음 화음
-          out.push({ midi: bar % 2 === 1 ? thirdMidi : fifthMidi, start: b0 + 2, dur: Math.min(1.9, avail - 2) });
+        if (avail >= bb - 0.5) {
+          if (bb >= 3.5) {
+            out.push({ midi: rootMidi, start: b0, dur: 1.9 });
+            if (bar > 0 && bar % 4 === 0) out.push({ midi: fifthMidi, start: b0, dur: 1.9 });   // 4마디마다 두 음 화음
+            out.push({ midi: bar % 2 === 1 ? thirdMidi : fifthMidi, start: b0 + 2, dur: Math.min(1.9, avail - 2) });
+          } else {
+            out.push({ midi: rootMidi, start: b0, dur: 1.15 });
+            out.push({ midi: fifthMidi, start: b0 + 1, dur: 0.95 });
+            out.push({ midi: thirdMidi, start: b0 + 2, dur: Math.max(0.4, avail - 2) });
+          }
         } else {
           out.push({ midi: rootMidi, start: b0, dur: Math.max(0.4, avail) });
         }
@@ -1558,9 +2014,10 @@
 
     function buildTimeline() {
       const spb = 60 / currentSong.bpm;
-      const mel = melodyBeatList();
+      const songNoteList = songNotes(currentSong);
+      const mel = melodyBeatList(songNoteList);
       songTotalBeats = mel.totalBeats;
-      const key = detectKey(currentSong.notes);
+      const key = detectKey(songNoteList);
       const barChords = computeBarChords(mel.notes, mel.totalBeats, key);
 
       const right = mel.notes.map((n, i) => ({
@@ -1600,7 +2057,7 @@
 
     function resetRun(autoStart = false) {
       buildTimeline();
-      songTime = -1.6;
+      songTime = -stageLookAhead() * 0.92;
       score = 0; combo = 0; hits = 0; judgedCount = 0;
       perfectStreak = 0; endCheerDone = false; shake = 0;
       waitStuck = 0; lastWaitTarget = -1;
@@ -1888,6 +2345,27 @@
       document.getElementById('comboVal').textContent = combo;
     }
 
+    // ---------- 진행도 (현재 마디 / 전체 마디 + 진행 바) ----------
+    let lastProgressText = '', lastProgressPct = -1;
+    function updateProgress() {
+      const bb = songBeatsPerBar(currentSong);
+      const spb = 60 / currentSong.bpm;
+      const totalBars = Math.max(1, Math.ceil(songTotalBeats / bb));
+      const total = songEnd > 0 ? songEnd : songTotalBeats * spb;
+      const cur = Math.max(0, Math.min(total, songTime > 0 ? songTime : 0));
+      const bar = Math.max(1, Math.min(totalBars, Math.floor(cur / (bb * spb)) + 1));
+      const pct = total > 0 ? Math.min(100, (cur / total) * 100) : 0;
+      const text = `마디 ${bar} / ${totalBars} · ${fmtDur(cur)} / ${fmtDur(total)}`;
+      if (text !== lastProgressText) {
+        lastProgressText = text;
+        document.getElementById('progressText').textContent = text;
+      }
+      if (Math.abs(pct - lastProgressPct) > 0.2) {
+        lastProgressPct = pct;
+        document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+      }
+    }
+
     function getLaneRect(midi, width) {
       const k = MIDI_TO_KEY[midi];
       const whiteW = width / whiteKeys.length;
@@ -2009,13 +2487,27 @@
 
       // 마디선
       const spb = 60 / currentSong.bpm;
+      const bb = songBeatsPerBar(currentSong);
       const pxPerSec = 96 * speed;
-      const barCount = Math.ceil(songTotalBeats / 4);
+      const barCount = Math.ceil(songTotalBeats / bb);
+      const barPx = bb * spb * pxPerSec;
       sctx.strokeStyle = 'rgba(90, 84, 70, 0.5)'; sctx.lineWidth = 1;
       for (let bar = 1; bar <= barCount; bar++) {
-        const x = headX + (bar * 4 * spb - songTime) * pxPerSec;
+        const x = headX + (bar * bb * spb - songTime) * pxPerSec;
         if (x < 46 || x > w - 10) continue;
         line(x, yTop, x, yBot);
+      }
+
+      // 마디 번호 (간격이 좁으면 건너뛰며 표시)
+      sctx.fillStyle = 'rgba(120, 112, 96, 0.95)';
+      sctx.font = `700 ${Math.max(8, Math.round(g * 1.15))}px -apple-system, 'Noto Sans KR', sans-serif`;
+      sctx.textAlign = 'left';
+      const everyBar = barPx >= 42 ? 1 : (barPx >= 22 ? 4 : 8);
+      for (let bar = 0; bar <= barCount; bar++) {
+        if (bar % everyBar !== 0) continue;
+        const x = headX + (bar * bb * spb - songTime) * pxPerSec;
+        if (x < headX - 1 || x > w - 18) continue;
+        sctx.fillText(String(bar + 1), x + 3, yTop - g * 0.35);
       }
 
       // 음자리표
@@ -2075,6 +2567,12 @@
 
     }
 
+    // 1.0x 기본 낙하 시간 1.75초(기존 2.4초) — 더 경쾌하게, 고속에서도 읽히도록 완만하게 줄임
+    function stageLookAhead() {
+      const v = Number(speed) || 1;
+      return Math.max(1.05, 1.75 / Math.sqrt(v));
+    }
+
     function drawStage(dt) {
       const w = gameCanvas.clientWidth, h = gameCanvas.clientHeight;
       gctx.clearRect(0, 0, w, h);
@@ -2107,7 +2605,7 @@
       gctx.strokeStyle = 'rgba(108, 229, 177, 0.8)';
       gctx.beginPath(); gctx.moveTo(splitX, hitY); gctx.lineTo(w, hitY); gctx.stroke();
 
-      const lookAhead = 2.4, pxPerSec = hitY / lookAhead;
+      const lookAhead = stageLookAhead(), pxPerSec = hitY / lookAhead;
       clearHints();
 
       for (const n of timeline) {
@@ -2323,6 +2821,7 @@
         }
       }
 
+      updateProgress();
       drawStage(dt);
       drawStaff();
       requestAnimationFrame(loop);
@@ -2332,12 +2831,18 @@
       const list = document.getElementById('songList');
       list.innerHTML = '';
       SONGS.filter(s => s.cat === currentCategory).forEach((s, idx) => {
+        const st = songStats(s);
         const btn = document.createElement('button');
         btn.className = 'song-card' + (s.id === currentSong.id ? ' selected' : '');
-        btn.innerHTML = `<div><div class="song-name">${idx + 1}. ${s.title}</div><div class="song-meta">${s.subtitle} · ${s.bpm} BPM</div></div><div class="song-best">${s.id === currentSong.id ? '선택됨' : '선택'}</div>`;
+        btn.innerHTML = `<div><div class="song-name">${idx + 1}. ${s.title}</div><div class="song-meta">${s.subtitle} · ${s.bpm} BPM · ${st.bars}마디 · 약 ${fmtDur(st.dur)}</div></div><div class="song-best">${s.id === currentSong.id ? '선택됨' : '선택'}</div>`;
         btn.onclick = () => { currentSong = s; renderSongList(); updateTitleBar(); };
         list.appendChild(btn);
       });
+    }
+
+    function formatSpeed(v) {
+      const n = Math.round((Number(v) || 1) * 100) / 100;
+      return n.toString() + 'x';
     }
 
     const HAND_LABEL = { both: '양손', right: '오른손', left: '왼손' };
@@ -2346,7 +2851,7 @@
       document.getElementById('currentSongTitle').textContent = currentSong.title;
       const modeName = mode === 'wait' ? '기다림 연습' : (mode === 'game' ? '리듬 게임' : '자동 연주');
       const name = playerName.trim();
-      const rest = `${modeName} · ${HAND_LABEL[handMode]} · ${speed}x`;
+      const rest = `${modeName} · ${HAND_LABEL[handMode]} · ${formatSpeed(speed)}`;
       document.getElementById('currentModeLabel').textContent = name ? `${name} · ${rest}` : rest;
       document.getElementById('staffTag').innerHTML =
         handMode === 'both'
@@ -2414,7 +2919,11 @@
       updateTitleBar();
       resetRun(true);
     };
-    document.getElementById('speedSelect').onchange = (e) => { speed = Number(e.target.value); updateTitleBar(); };
+    document.getElementById('speedSelect').onchange = (e) => {
+      speed = Number(e.target.value) || 1;
+      try { localStorage.setItem(SPEED_KEY, String(speed)); } catch (err) {}
+      updateTitleBar();
+    };
     document.getElementById('btnSolfege').onclick = (e) => {
       labelMode = labelMode === 'ko' ? 'en' : (labelMode === 'en' ? 'none' : 'ko');
       e.target.textContent = labelMode === 'ko' ? '계이름: 도레미' : (labelMode === 'en' ? '계이름: C D E' : '계이름: 숨김');
@@ -2455,6 +2964,12 @@
     try {
       const savedHand = localStorage.getItem(HAND_KEY);
       if (savedHand && HAND_LABEL[savedHand]) handMode = savedHand;
+      const savedSpeed = Number(localStorage.getItem(SPEED_KEY));
+      const sel = document.getElementById('speedSelect');
+      if (savedSpeed && Array.from(sel.options).some(o => Number(o.value) === savedSpeed)) {
+        speed = savedSpeed;
+        sel.value = String(savedSpeed);
+      }
     } catch (e) {}
     loadName();
     buildKeyboard();
