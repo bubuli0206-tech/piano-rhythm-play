@@ -1499,7 +1499,7 @@
       ],
       resultLow: [
         '{name} 수고했어! 우리 같이 더 연습해 보자! 💪',
-        '끝까지 해낸 {name}이 최고야! 🌱'
+        '끝까지 해내다니 정말 최고야! 🌱'
       ]
     };
 
@@ -1507,7 +1507,12 @@
       const raw = list[(Math.random() * list.length) | 0];
       const name = playerName.trim();
       if (name) return raw.replace(/\{name\}/g, name);
-      return raw.replace(/\{name\},\s*/g, '').replace(/\{name\}/g, '').replace(/^\s+/, '');
+      return raw
+        .replace(/\s*\{name\}\s*[,，]?\s*/g, ' ')
+        .replace(/\s*([!?.~])\s*/g, '$1 ')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/^[\s,]+/, '')
+        .trim();
     }
 
     function showCheer(text) {
