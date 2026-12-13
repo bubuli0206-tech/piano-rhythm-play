@@ -2835,14 +2835,14 @@
         const btn = document.createElement('button');
         btn.className = 'song-card' + (s.id === currentSong.id ? ' selected' : '');
         btn.innerHTML = `<div><div class="song-name">${idx + 1}. ${s.title}</div><div class="song-meta">${s.subtitle} · ${s.bpm} BPM · ${st.bars}마디 · 약 ${fmtDur(st.dur)}</div></div><div class="song-best">${s.id === currentSong.id ? '선택됨' : '선택'}</div>`;
-        btn.onclick = () => { currentSong = s; renderSongList(); updateTitleBar(); };
+        btn.onclick = () => { currentSong = s; resetRun(false); renderSongList(); updateTitleBar(); };
         list.appendChild(btn);
       });
     }
 
     function formatSpeed(v) {
       const n = Math.round((Number(v) || 1) * 100) / 100;
-      return n.toString() + 'x';
+      return (Number.isInteger(n) ? n.toFixed(1) : String(n)) + 'x';
     }
 
     const HAND_LABEL = { both: '양손', right: '오른손', left: '왼손' };
