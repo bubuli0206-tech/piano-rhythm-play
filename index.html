@@ -21,6 +21,10 @@
       --accent-2: #68b5ff;
       --gold: #ffd166;
       --danger: #ff6b6b;
+      --lh: #77b6ff;
+      --lh-2: #a78bfa;
+      --rh: #6ce5b1;
+      --rh-2: #ffd166;
     }
 
     * {
@@ -102,6 +106,24 @@
     .pill-btn.active { background: var(--accent); color: #0e1623; border-color: transparent; }
     .pill-btn.primary { background: linear-gradient(135deg, #68b5ff, #6ce5b1); color: #0e1623; border: none; font-weight: 800; }
 
+    .hand-toggle {
+      display: flex; align-items: center; gap: 2px; padding: 2px;
+      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .hand-toggle button {
+      appearance: none; border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .hand-toggle button.active {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #0e1623; font-weight: 800;
+    }
+    .hand-toggle button.active[data-hand="left"] {
+      background: linear-gradient(135deg, var(--lh-2), var(--lh));
+    }
+
     .sens-box {
       display: flex; align-items: center; gap: 6px; background: var(--bg-soft);
       border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
@@ -110,17 +132,20 @@
     .sens-box input { width: 64px; accent-color: var(--accent); }
 
     .staff-strip {
-      position: relative; height: 88px; background: #fdfaf2; color: #1c2230;
+      position: relative; height: clamp(116px, 22dvh, 174px); background: #fdfaf2; color: #1c2230;
       border-bottom: 2px solid #d5ccb8; display: flex; align-items: center;
-      padding: 0 12px; flex-shrink: 0; overflow: hidden;
+      padding: 0; flex-shrink: 0; overflow: hidden;
     }
     .staff-tag {
-      position: absolute; left: 10px; top: 5px; font-size: 10px; font-weight: 700;
-      color: #6b6456; background: rgba(0, 0, 0, 0.05); padding: 2px 7px; border-radius: 6px;
+      position: absolute; left: 8px; top: 3px; font-size: 10px; font-weight: 800;
+      color: #6b6456; background: rgba(0, 0, 0, 0.06); padding: 2px 7px; border-radius: 6px;
+      z-index: 2; pointer-events: none; white-space: nowrap;
     }
+    .staff-tag b { font-weight: 900; }
     .heard-badge {
-      position: absolute; right: 12px; top: 6px; font-size: 12px; font-weight: 800;
-      color: #155e42; background: #d1fae5; padding: 3px 10px; border-radius: 999px; border: 1px solid #6ee7b7;
+      position: absolute; right: 10px; top: 3px; font-size: 11px; font-weight: 800;
+      color: #155e42; background: #d1fae5; padding: 2px 9px; border-radius: 999px; border: 1px solid #6ee7b7;
+      z-index: 2; pointer-events: none; white-space: nowrap;
     }
     #staffCanvas { width: 100%; height: 100%; display: block; }
 
@@ -205,34 +230,56 @@
     .wait-hint.show { display: block; }
 
     .keyboard-wrap {
-      position: relative; height: clamp(120px, 25dvh, 200px);
-      background: #0d1018; border-top: 3px solid #2c354c; flex-shrink: 0; padding: 4px 5px 6px;
+      position: relative; height: clamp(126px, 26dvh, 208px);
+      background: #0d1018; border-top: 3px solid #2c354c; flex-shrink: 0; padding: 17px 5px 6px;
     }
-    .keyboard { position: relative; width: 100%; height: 100%; display: flex; }
+    .keyboard { position: relative; width: 100%; height: 100%; display: flex; touch-action: none; }
+
+    .kb-divider {
+      position: absolute; top: -3px; bottom: -2px; width: 3px; margin-left: -1.5px;
+      background: linear-gradient(180deg, rgba(255, 209, 102, 0.95), rgba(255, 209, 102, 0.22));
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.6); border-radius: 2px;
+      z-index: 5; pointer-events: none;
+    }
+    .hand-badge {
+      position: absolute; top: 2px; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 7px; white-space: nowrap;
+      font-size: 10.5px; font-weight: 800; letter-spacing: -0.2px;
+      pointer-events: none; z-index: 6;
+    }
+    .hand-badge .lh { color: #8fc2ff; }
+    .hand-badge .rh { color: #7ff0c6; }
+    .hand-badge .sep { color: rgba(255, 255, 255, 0.3); }
 
     .white-key {
       position: relative; flex: 1; height: 100%; margin: 0 1px;
       background: linear-gradient(180deg, #ffffff 0%, #eef2f9 88%, #d7dfee 100%);
       border-radius: 0 0 8px 8px; border: 1px solid #b5c0d4;
       display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-      padding-bottom: 8px; cursor: pointer; z-index: 1;
+      padding-bottom: 8px; cursor: pointer; z-index: 1; touch-action: none;
     }
+    .white-key.lh { background: linear-gradient(180deg, #f2f7ff 0%, #e2ecff 88%, #ccdaef 100%); }
+    .white-key.rh { background: linear-gradient(180deg, #fffffb 0%, #f1f6ee 88%, #dae4d8 100%); }
     .white-key.active { background: linear-gradient(180deg, #c7f9e5 0%, #86efca 100%); transform: translateY(3px); border-color: var(--accent); }
+    .white-key.active.lh { background: linear-gradient(180deg, #d3e6ff 0%, #a5c8ff 100%); border-color: var(--lh); }
     .white-key.hint { box-shadow: inset 0 -9px 0 rgba(255, 209, 102, 0.9), 0 0 14px rgba(255, 209, 102, 0.5); background: linear-gradient(180deg, #fffbe6 0%, #ffeaa7 100%); }
 
-    .key-label { font-size: clamp(9px, 1.5vw, 13px); font-weight: 800; color: #364158; line-height: 1.1; text-align: center; }
-    .key-sub { font-size: 9px; color: #7b88a1; margin-top: 1px; }
+    .key-label { font-size: clamp(8px, 1.5vw, 13px); font-weight: 800; color: #364158; line-height: 1.1; text-align: center; }
+    .white-key.lh .key-label { color: #3b5685; }
+    .key-sub { font-size: 8.5px; color: #7b88a1; margin-top: 1px; }
 
     .black-key {
       position: absolute; top: 0; height: 57%;
       background: linear-gradient(180deg, #2d3548 0%, #141824 90%, #0b0e16 100%);
       border: 1px solid #090b12; border-radius: 0 0 6px 6px; z-index: 3; cursor: pointer;
       display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-      padding-bottom: 5px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+      padding-bottom: 5px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55); touch-action: none;
     }
+    .black-key.lh { background: linear-gradient(180deg, #33426b 0%, #1a2340 90%, #10142a 100%); }
+    .black-key.rh { background: linear-gradient(180deg, #3d3a28 0%, #241f13 90%, #12100a 100%); }
     .black-key.active { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); transform: translateY(3px); }
     .black-key.hint { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); box-shadow: 0 0 14px rgba(255, 209, 102, 0.75); }
-    .black-key .key-label { color: #d8e1f5; font-size: 9px; }
+    .black-key .key-label { color: #d8e1f5; font-size: 8px; }
 
     .overlay {
       position: fixed; inset: 0; background: rgba(9, 12, 20, 0.84); backdrop-filter: blur(6px);
@@ -247,6 +294,15 @@
     }
     .modal h2 { margin: 0 0 6px; font-size: 20px; }
     .modal p { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    .hand-legend {
+      display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .hand-legend span { display: flex; align-items: center; gap: 5px; }
+    .hand-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .hand-legend .i-lh { background: linear-gradient(135deg, #77b6ff, #a78bfa); }
+    .hand-legend .i-rh { background: linear-gradient(135deg, #6ce5b1, #ffd166); }
 
     .name-row {
       display: flex; align-items: center; gap: 10px;
@@ -316,7 +372,11 @@
 
     @media (max-width: 540px) {
       .mode-grid { grid-template-columns: 1fr; }
-      .staff-strip { height: 74px; }
+      .staff-strip { height: 108px; }
+      .heard-badge { font-size: 10px; padding: 2px 7px; }
+      .key-sub { display: none; }
+      .key-label { font-size: 8px; }
+      .hand-badge { font-size: 9px; gap: 5px; }
     }
   </style>
 </head>
@@ -327,7 +387,7 @@
         <div class="brand-badge">🎹</div>
         <div>
           <div class="brand-title" id="currentSongTitle">APT. (아파트)</div>
-          <div class="brand-sub" id="currentModeLabel">기다림 연습 · 1.0x</div>
+          <div class="brand-sub" id="currentModeLabel">기다림 연습 · 양손 · 1.0x</div>
         </div>
       </div>
       <div class="hud">
@@ -354,6 +414,11 @@
       <button class="pill-btn primary" id="btnPlayPause">▶ 시작하기</button>
       <button class="pill-btn" id="btnRestart">↺ 처음부터</button>
       <button class="pill-btn" id="btnSongPicker">🎵 30곡 고르기</button>
+      <div class="hand-toggle" id="handToggle">
+        <button data-hand="both" class="active">양손</button>
+        <button data-hand="right">오른손</button>
+        <button data-hand="left">왼손</button>
+      </div>
       <select class="pill-select" id="speedSelect">
         <option value="0.6">속도 0.6x</option>
         <option value="0.8">속도 0.8x</option>
@@ -369,7 +434,7 @@
     </div>
 
     <div class="staff-strip">
-      <div class="staff-tag">악보 보기 (높은음자리표)</div>
+      <div class="staff-tag" id="staffTag">대보표 · 위 오른손 / 아래 왼손</div>
       <div class="heard-badge" id="heardBadge">들린 음: -</div>
       <canvas id="staffCanvas"></canvas>
     </div>
@@ -382,7 +447,7 @@
       <div class="wait-hint" id="waitHint">반짝이는 음을 실제 피아노(또는 아래 건반)로 쳐 보세요!</div>
     </div>
 
-    <div class="keyboard-wrap">
+    <div class="keyboard-wrap" id="keyboardWrap">
       <div class="keyboard" id="keyboard"></div>
     </div>
   </div>
@@ -391,7 +456,12 @@
   <div class="overlay" id="pickerOverlay">
     <div class="modal">
       <h2>🎹 피아노 리듬 놀이터 (30곡)</h2>
-      <p>장르를 고르고 연주할 곡을 선택해 보세요. 실제 피아노 소리를 마이크로 인식합니다.</p>
+      <p>장르를 고르고 연주할 곡을 선택해 보세요. 실제 피아노 소리를 마이크로 인식하고, 왼손 반주와 오른손 멜로디를 함께 칩니다.</p>
+
+      <div class="hand-legend">
+        <span><i class="i-lh"></i>왼손 반주 (파랑·보라)</span>
+        <span><i class="i-rh"></i>오른손 멜로디 (민트·골드)</span>
+      </div>
 
       <div class="name-row">
         <label for="playerNameModal">🎀 연주자 이름</label>
@@ -442,34 +512,28 @@
   </div>
 
   <script>
-    // 2 Octaves: C4 (60) ~ C6 (84), 25 keys (15 white, 10 black)
-    const KEYS = [
-      { midi: 60, name: 'C4', ko: '도', en: 'C', black: false, staffStep: 0, sharp: false },
-      { midi: 61, name: 'C#4', ko: '도#', en: 'C#', black: true, staffStep: 0, sharp: true },
-      { midi: 62, name: 'D4', ko: '레', en: 'D', black: false, staffStep: 1, sharp: false },
-      { midi: 63, name: 'D#4', ko: '레#', en: 'D#', black: true, staffStep: 1, sharp: true },
-      { midi: 64, name: 'E4', ko: '미', en: 'E', black: false, staffStep: 2, sharp: false },
-      { midi: 65, name: 'F4', ko: '파', en: 'F', black: false, staffStep: 3, sharp: false },
-      { midi: 66, name: 'F#4', ko: '파#', en: 'F#', black: true, staffStep: 3, sharp: true },
-      { midi: 67, name: 'G4', ko: '솔', en: 'G', black: false, staffStep: 4, sharp: false },
-      { midi: 68, name: 'G#4', ko: '솔#', en: 'G#', black: true, staffStep: 4, sharp: true },
-      { midi: 69, name: 'A4', ko: '라', en: 'A', black: false, staffStep: 5, sharp: false },
-      { midi: 70, name: 'A#4', ko: '라#', en: 'A#', black: true, staffStep: 5, sharp: true },
-      { midi: 71, name: 'B4', ko: '시', en: 'B', black: false, staffStep: 6, sharp: false },
-      { midi: 72, name: 'C5', ko: '도5', en: 'C5', black: false, staffStep: 7, sharp: false },
-      { midi: 73, name: 'C#5', ko: '도#', en: 'C#5', black: true, staffStep: 7, sharp: true },
-      { midi: 74, name: 'D5', ko: '레5', en: 'D5', black: false, staffStep: 8, sharp: false },
-      { midi: 75, name: 'D#5', ko: '레#', en: 'D#5', black: true, staffStep: 8, sharp: true },
-      { midi: 76, name: 'E5', ko: '미5', en: 'E5', black: false, staffStep: 9, sharp: false },
-      { midi: 77, name: 'F5', ko: '파5', en: 'F5', black: false, staffStep: 10, sharp: false },
-      { midi: 78, name: 'F#5', ko: '파#', en: 'F#5', black: true, staffStep: 10, sharp: true },
-      { midi: 79, name: 'G5', ko: '솔5', en: 'G5', black: false, staffStep: 11, sharp: false },
-      { midi: 80, name: 'G#5', ko: '솔#', en: 'G#5', black: true, staffStep: 11, sharp: true },
-      { midi: 81, name: 'A5', ko: '라5', en: 'A5', black: false, staffStep: 12, sharp: false },
-      { midi: 82, name: 'A#5', ko: '라#', en: 'A#5', black: true, staffStep: 12, sharp: true },
-      { midi: 83, name: 'B5', ko: '시5', en: 'B5', black: false, staffStep: 13, sharp: false },
-      { midi: 84, name: 'C6', ko: '도6', en: 'C6', black: false, staffStep: 14, sharp: false }
-    ];
+    // ---------- 건반 (3옥타브: C3 ~ C6, 흰건반 22 + 검은건반 15 = 37키) ----------
+    const PC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const PC_KO = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'];
+    const LETTER_IDX = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+
+    const KEYS = [];
+    for (let midi = 48; midi <= 84; midi++) {           // C3(48) ~ C6(84)
+      const pc = midi % 12;
+      const octave = Math.floor(midi / 12) - 1;
+      const black = PC_NAMES[pc].indexOf('#') >= 0;
+      const p = octave * 7 + LETTER_IDX[pc];            // 온음계 위치 (C4 = 28)
+      KEYS.push({
+        midi,
+        name: PC_NAMES[pc] + octave,
+        ko: PC_KO[pc],
+        en: PC_NAMES[pc] + octave,
+        black,
+        p,
+        step: p - 28,                                    // 높은음자리표 기준 (C4 = 0)
+        hand: midi < 60 ? 'L' : 'R'
+      });
+    }
 
     const MIDI_TO_KEY = {};
     const NAME_TO_MIDI = {};
@@ -740,7 +804,7 @@
       }
     ];
 
-    // ---------- Audio Engine (그랜드피아노 + 스트링 + 오케스트라 반주 + 리버브) ----------
+    // ---------- Audio Engine (그랜드피아노 + 스트링 + 첼로/베이스 + 리버브) ----------
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     let audioReady = false;
@@ -899,12 +963,13 @@
       env.gain.exponentialRampToValueAtTime(0.0001, now + 0.012 + rel);
       connectOut(env, pan, wet);
 
+      const low = freq < 200;
       const partials = [
-        { r: 1.0, g: 0.95, type: 'triangle', det: 0, span: 1.0 },
-        { r: 1.0, g: 0.5, type: 'sine', det: 3.7, span: 0.92 },
-        { r: 2.0, g: 0.3, type: 'sine', det: -2.4, span: 0.55 },
-        { r: 3.0, g: 0.13, type: 'sine', det: 4.1, span: 0.4 },
-        { r: 4.02, g: 0.06, type: 'sine', det: -5.0, span: 0.26 }
+        { r: 1.0, g: 0.98, type: low ? 'sine' : 'triangle', det: 0, span: 1.0 },
+        { r: 1.0, g: 0.52, type: 'sine', det: 3.7, span: 0.92 },
+        { r: 2.0, g: low ? 0.34 : 0.28, type: 'sine', det: -2.4, span: 0.55 },
+        { r: 3.0, g: 0.12, type: 'sine', det: 4.1, span: 0.4 },
+        { r: 4.02, g: 0.055, type: 'sine', det: -5.0, span: 0.26 }
       ];
       let remaining = partials.length;
       partials.forEach(v => {
@@ -934,6 +999,7 @@
     function playStrings(midiList, durationSec, volume = 0.05, pan = 0, wet = 0.9) {
       ensureAudio();
       if (!audioCtx || !audioReady) return;
+      if (activeVoices > MAX_VOICES * 0.92) return;
       const now = audioCtx.currentTime + 0.01;
       const dur = Math.max(0.3, durationSec);
       const filter = audioCtx.createBiquadFilter();
@@ -968,7 +1034,8 @@
       setTimeout(() => { try { env.disconnect(); filter.disconnect(); } catch (e) {} }, (dur + 0.8) * 1000);
     }
 
-    function playBass(midi, durationSec = 0.9, volume = 0.09) {
+    // 첼로/베이스: 낮은 사인 + 사각 삼각 배음
+    function playBass(midi, durationSec = 0.9, volume = 0.09, pan = 0) {
       ensureAudio();
       if (!audioCtx || !audioReady) return;
       const now = audioCtx.currentTime + 0.004;
@@ -978,7 +1045,7 @@
       env.gain.exponentialRampToValueAtTime(Math.max(0.001, volume), now + 0.03);
       env.gain.exponentialRampToValueAtTime(Math.max(0.0005, volume * 0.5), now + durationSec * 0.6);
       env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-      connectOut(env, 0, 0.22);
+      connectOut(env, pan, 0.22);
       const osc = audioCtx.createOscillator();
       osc.type = 'sine';
       osc.frequency.value = f;
@@ -1061,11 +1128,28 @@
         setTimeout(() => playPiano(m, 1.1, 0.22, i % 2 ? 0.2 : -0.2, 0.85), i * 110);
       });
       setTimeout(() => playStrings([60, 64, 67, 72], 1.7, 0.07, 0, 0.95), 380);
+      setTimeout(() => playStrings([48, 55], 1.7, 0.05, -0.3, 0.95), 380);
       setTimeout(() => playCymbal(0.06, 1.6), 430);
     }
 
+    function handOf(midi) { return midi < 60 ? 'L' : 'R'; }
+    function handEnabled(hand) {
+      if (handMode === 'both') return true;
+      if (handMode === 'right') return hand === 'R';
+      return hand === 'L';
+    }
+
+    // 오른손: 맑은 그랜드피아노 + 스트링 / 왼손: 묵직한 저음 피아노 + 첼로·베이스
     function playNoteSound(midi, durationSec = 0.5, volume = 0.45, pan = null) {
-      playPiano(midi, durationSec, volume, pan == null ? panForMidi(midi) : pan);
+      const p = pan == null ? panForMidi(midi) : pan;
+      if (handOf(midi) === 'L') {
+        playPiano(midi, durationSec, volume * 0.98, p, 0.46);
+        playBass(midi, Math.max(0.85, durationSec * 1.5), 0.075, p * 0.7);
+        playStrings([midi, midi + 7], Math.max(0.7, durationSec * 1.25), 0.028, p * 0.6, 0.85);
+      } else {
+        playPiano(midi, durationSec, volume, p, 0.42);
+        playStrings([midi], Math.max(0.5, durationSec * 1.1), 0.020, p * 0.5, 0.8);
+      }
     }
 
     // ---------- Microphone Pitch Detection ----------
@@ -1075,6 +1159,7 @@
     let micBuf = new Float32Array(2048);
     let lastDetectedMidi = null;
     let lastDetectTime = 0;
+    let lastMicPoll = 0;
 
     async function toggleMic(forceOn = false, silentFail = false) {
       if (micActive && !forceOn) { stopMic(); return; }
@@ -1108,6 +1193,7 @@
       document.getElementById('heardBadge').textContent = '들린 음: -';
     }
 
+    // NSDF 음정 감지 (C3 ~ D6 대응)
     function detectPitchNSDF(buf, sampleRate, rmsThreshold) {
       let rms = 0;
       for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
@@ -1115,7 +1201,7 @@
       if (rms < rmsThreshold) return null;
 
       const minLag = Math.floor(sampleRate / 1150); // up to ~D6
-      const maxLag = Math.floor(sampleRate / 180);  // down to ~F#3
+      const maxLag = Math.floor(sampleRate / 118);  // down to ~C3
       let bestLag = -1;
       let bestNsdf = 0;
       const nsdf = new Float32Array(maxLag + 1);
@@ -1143,6 +1229,8 @@
 
     function pollMicrophone(nowMs) {
       if (!micActive || !analyser || !audioCtx) return;
+      if (nowMs - lastMicPoll < 50) return;      // 20회/초로 제한 (발열·부하 방지)
+      lastMicPoll = nowMs;
       analyser.getFloatTimeDomainData(micBuf);
       const sens = Number(document.getElementById('micSensitivity').value);
       const rmsThreshold = 0.045 - sens * 0.0038;
@@ -1154,7 +1242,7 @@
 
       const k = MIDI_TO_KEY[midi];
       document.getElementById('heardBadge').textContent = `들린 음: ${k.ko} (${k.name})`;
-      if (midi !== lastDetectedMidi || nowMs - lastDetectTime > 210) {
+      if (midi !== lastDetectedMidi || nowMs - lastDetectTime > 260) {
         lastDetectedMidi = midi;
         lastDetectTime = nowMs;
         flashKey(midi);
@@ -1179,12 +1267,15 @@
     let speed = 1.0;
     let labelMode = 'ko';
     let guideSound = true;
+    let handMode = 'both';
 
     let playing = false;
     let songTime = -1.6;
     let lastTs = 0;
     let timeline = [];
     let accompaniment = [];
+    let songTotalBeats = 0;
+    let songEnd = 0;
     let score = 0;
     let combo = 0;
     let hits = 0;
@@ -1198,23 +1289,29 @@
     let cheerTimer = null;
     let lastCheerAt = 0;
     let endCheerDone = false;
+    let waitStuck = 0;
+    let lastWaitTarget = -1;
     let playerName = '';
     const MAX_PARTICLES = 460;
     const NAME_KEY = 'pianoPlayerName';
+    const HAND_KEY = 'pianoHandMode';
 
     const keyboardEl = document.getElementById('keyboard');
     const keyEls = {};
     const whiteKeys = KEYS.filter(k => !k.black);
     const whiteIndexByMidi = {};
+    const activePointers = new Map();   // pointerId -> midi (멀티터치)
 
     function buildKeyboard() {
       keyboardEl.innerHTML = '';
+      keyEls.length = 0;
       let wIdx = 0;
       KEYS.forEach(k => {
         if (!k.black) {
           whiteIndexByMidi[k.midi] = wIdx;
           const btn = document.createElement('div');
-          btn.className = 'white-key';
+          btn.className = 'white-key ' + (k.hand === 'L' ? 'lh' : 'rh');
+          btn.dataset.midi = k.midi;
           btn.innerHTML = `<span class="key-label"></span><span class="key-sub"></span>`;
           attachKeyEvents(btn, k.midi);
           keyboardEl.appendChild(btn);
@@ -1222,12 +1319,13 @@
           wIdx++;
         }
       });
-      const whiteW = 100 / whiteKeys.length; // 15 white keys
+      const whiteW = 100 / whiteKeys.length; // 22 white keys
       KEYS.forEach(k => {
         if (k.black) {
           const leftIdx = whiteIndexByMidi[k.midi - 1];
           const btn = document.createElement('div');
-          btn.className = 'black-key';
+          btn.className = 'black-key ' + (k.hand === 'L' ? 'lh' : 'rh');
+          btn.dataset.midi = k.midi;
           btn.style.width = `${whiteW * 0.62}%`;
           btn.style.left = `${(leftIdx + 1) * whiteW - (whiteW * 0.31)}%`;
           btn.innerHTML = `<span class="key-label"></span>`;
@@ -1236,6 +1334,19 @@
           keyEls[k.midi] = btn;
         }
       });
+
+      // 가온도(C4) 경계선 + 왼손/오른손 배지
+      const div = document.createElement('div');
+      div.className = 'kb-divider';
+      div.style.left = `${7 * whiteW}%`;
+      keyboardEl.appendChild(div);
+
+      const badge = document.createElement('div');
+      badge.className = 'hand-badge';
+      badge.style.left = `${7 * whiteW}%`;
+      badge.innerHTML = '<span class="lh">◀ 왼손</span><span class="sep">│</span><span class="rh">오른손 ▶</span>';
+      document.getElementById('keyboardWrap').appendChild(badge);
+
       refreshKeyLabels();
     }
 
@@ -1246,28 +1357,46 @@
         const lbl = el.querySelector('.key-label');
         const sub = el.querySelector('.key-sub');
         if (labelMode === 'ko') {
-          lbl.textContent = k.ko;
+          if (lbl) lbl.textContent = k.ko;
           if (sub) sub.textContent = k.en;
         } else if (labelMode === 'en') {
-          lbl.textContent = k.en;
+          if (lbl) lbl.textContent = k.en;
           if (sub) sub.textContent = '';
         } else {
-          lbl.textContent = '';
+          if (lbl) lbl.textContent = '';
           if (sub) sub.textContent = '';
         }
       });
     }
 
+    function pressKey(midi, pointerId) {
+      const el = keyEls[midi];
+      if (!el) return;
+      if (pointerId != null) activePointers.set(pointerId, midi);
+      el.classList.add('active');
+      handleNoteInput(midi, true);
+    }
+
+    function releaseKey(pointerId) {
+      if (pointerId == null) return;
+      const midi = activePointers.get(pointerId);
+      if (midi == null) return;
+      activePointers.delete(pointerId);
+      for (const m of activePointers.values()) if (m === midi) return; // 다른 손가락이 아직 누름
+      const el = keyEls[midi];
+      if (el) el.classList.remove('active');
+    }
+
     function attachKeyEvents(el, midi) {
       el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
-        el.classList.add('active');
-        handleNoteInput(midi, true);
+        pressKey(midi, e.pointerId);
       });
-      const up = (e) => { e.preventDefault(); el.classList.remove('active'); };
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointerleave', up);
-      el.addEventListener('pointercancel', up);
+      el.addEventListener('pointerup', (e) => { e.preventDefault(); releaseKey(e.pointerId); });
+      el.addEventListener('pointercancel', (e) => { releaseKey(e.pointerId); });
+      el.addEventListener('pointerleave', (e) => { releaseKey(e.pointerId); });
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
     // ---------- 오케스트라 자동 반주 (조성 추정 + 마디별 코드 배치) ----------
@@ -1319,18 +1448,19 @@
       }));
     }
 
-    function buildAccompaniment() {
-      accompaniment = [];
-      const spb = 60 / currentSong.bpm;
-      const notes = [];
+    function melodyBeatList() {
+      const out = [];
       let cursor = 0;
       currentSong.notes.forEach(([name, beats]) => {
-        notes.push({ midi: NAME_TO_MIDI[name], start: cursor, dur: beats });
+        const midi = NAME_TO_MIDI[name];
+        if (midi == null) return;
+        out.push({ midi, start: cursor, dur: beats });
         cursor += beats;
       });
-      const totalBeats = cursor;
-      if (!notes.length) return;
-      const key = detectKey(currentSong.notes);
+      return { notes: out, totalBeats: cursor };
+    }
+
+    function computeBarChords(melNotes, totalBeats, key) {
       const chords = diatonicChords(key.tonic, key.minor);
       const barCount = Math.max(1, Math.ceil(totalBeats / 4));
       const barChords = [];
@@ -1338,20 +1468,20 @@
 
       for (let bar = 0; bar < barCount; bar++) {
         const b0 = bar * 4, b1 = b0 + 4;
-        const inBar = notes.filter(n => n.start < b1 && n.start + n.dur > b0);
+        const inBar = melNotes.filter(n => n.start < b1 && n.start + n.dur > b0);
         let best = chords[0], bestScore = -Infinity;
         chords.forEach(ch => {
           let s = 0;
           inBar.forEach(n => {
             const pc = n.midi % 12;
             const w = Math.min(n.start + n.dur, b1) - Math.max(n.start, b0);
-            if (ch.pcs.includes(pc)) s += w * (pc === ch.rootPc ? 1.6 : 1.0);
+            if (ch.pcs.indexOf(pc) >= 0) s += w * (pc === ch.rootPc ? 1.6 : 1.0);
           });
           s += ch.weight * 0.35;
           if (bar === 0 && ch.rootPc === key.tonic) s += 1.2;
           if (bar === barCount - 1 && (ch.rootPc === key.tonic || ch.rootPc === (key.tonic + 7) % 12)) s += 0.9;
           if (prev) {
-            s += ch.pcs.filter(pc => prev.pcs.includes(pc)).length * 0.18;
+            s += ch.pcs.filter(pc => prev.pcs.indexOf(pc) >= 0).length * 0.18;
             if (ch.rootPc === prev.rootPc) s -= 0.15;
           }
           if (s > bestScore) { bestScore = s; best = ch; }
@@ -1359,6 +1489,12 @@
         barChords.push(best);
         prev = best;
       }
+      return barChords;
+    }
+
+    function buildAccompaniment(barChords, totalBeats) {
+      accompaniment = [];
+      const spb = 60 / currentSong.bpm;
 
       barChords.forEach((ch, bar) => {
         const t0 = bar * 4 * spb;
@@ -1386,29 +1522,81 @@
       accompaniment.sort((a, b) => a.time - b.time);
     }
 
+    // 왼손 반주 패턴: 근음(1박) + 5도(3박), 4마디마다 근음+5도 동시 화음
+    function buildLeftHand(barChords, totalBeats) {
+      const out = [];
+      barChords.forEach((ch, bar) => {
+        const b0 = bar * 4;
+        const avail = Math.min(4, totalBeats - b0);
+        if (avail <= 0.01) return;
+        const rootMidi = 48 + ch.rootPc;                        // C3 ~ B3
+        const fifthMidi = 48 + ((ch.rootPc + 7) % 12);
+        const thirdMidi = 48 + ch.pcs[1];
+
+        if (avail >= 3.5) {
+          out.push({ midi: rootMidi, start: b0, dur: 1.9 });
+          if (bar % 4 === 0) out.push({ midi: fifthMidi, start: b0, dur: 1.9 });   // 두 음 화음
+          out.push({ midi: bar % 2 === 1 ? thirdMidi : fifthMidi, start: b0 + 2, dur: Math.min(1.9, avail - 2) });
+        } else {
+          out.push({ midi: rootMidi, start: b0, dur: Math.max(0.4, avail) });
+        }
+      });
+      return out;
+    }
+
     function triggerAccompaniment(ev) {
       try {
-        if (ev.type === 'pad') playStrings(ev.notes, ev.dur, 0.05, 0, 0.9);
-        else if (ev.type === 'bass') playBass(ev.midi, ev.dur, ev.vol || 0.088);
+        const s = handMode === 'right' ? 1 : 0.72;   // 왼손이 반주를 맡으면 자동 베이스를 살짝 줄임
+        if (ev.type === 'pad') playStrings(ev.notes, ev.dur, 0.05 * s, 0, 0.9);
+        else if (ev.type === 'bass') playBass(ev.midi, ev.dur, (ev.vol || 0.088) * s, 0);
         else if (ev.type === 'harp') playPiano(ev.midi, ev.dur, ev.vol, (Math.random() - 0.5) * 0.5, 0.6);
         else if (ev.type === 'perc') {
-          if (ev.kind === 'timpani') playTimpani(ev.midi || 40, 0.13);
+          if (ev.kind === 'timpani') playTimpani(ev.midi || 40, 0.13 * s);
           else playCymbal(0.045);
         }
       } catch (e) {}
     }
 
     function buildTimeline() {
-      const secPerBeat = 60 / currentSong.bpm;
-      let t = 0;
-      timeline = currentSong.notes.map(([name, beats], i) => {
-        const midi = NAME_TO_MIDI[name];
-        const dur = beats * secPerBeat;
-        const item = { id: i, midi, name, time: t, dur, hit: false, missed: false, guided: false };
-        t += dur;
-        return item;
-      });
-      buildAccompaniment();
+      const spb = 60 / currentSong.bpm;
+      const mel = melodyBeatList();
+      songTotalBeats = mel.totalBeats;
+      const key = detectKey(currentSong.notes);
+      const barChords = computeBarChords(mel.notes, mel.totalBeats, key);
+
+      const right = mel.notes.map((n, i) => ({
+        id: i, midi: n.midi, name: MIDI_TO_KEY[n.midi] ? MIDI_TO_KEY[n.midi].name : '',
+        hand: 'R', time: n.start * spb, dur: n.dur * spb,
+        hit: false, missed: false, skipped: false, guided: false
+      }));
+
+      const left = buildLeftHand(barChords, mel.totalBeats).map(n => ({
+        id: 0, midi: n.midi, name: MIDI_TO_KEY[n.midi] ? MIDI_TO_KEY[n.midi].name : '',
+        hand: 'L', time: n.start * spb, dur: n.dur * spb,
+        hit: false, missed: false, skipped: false, guided: false
+      }));
+
+      timeline = right.concat(left).sort((a, b) => (a.time - b.time) || (a.hand === 'L' ? -1 : 1));
+      timeline.forEach((n, i) => { n.id = i; });
+
+      songEnd = timeline.reduce((mx, n) => Math.max(mx, n.time + n.dur), 0);
+      buildAccompaniment(barChords, mel.totalBeats);
+    }
+
+    function pendingNotes(hand) {
+      let bestTime = Infinity;
+      for (const n of timeline) {
+        if (n.hit || n.missed || n.skipped) continue;
+        if (hand && n.hand !== hand) continue;
+        if (!handEnabled(n.hand)) continue;
+        if (n.time < bestTime) bestTime = n.time;
+      }
+      return bestTime;
+    }
+
+    function groupAt(t) {
+      return timeline.filter(n => !n.hit && !n.missed && !n.skipped &&
+        handEnabled(n.hand) && Math.abs(n.time - t) < 0.06);
     }
 
     function resetRun(autoStart = false) {
@@ -1416,6 +1604,7 @@
       songTime = -1.6;
       score = 0; combo = 0; hits = 0; judgedCount = 0;
       perfectStreak = 0; endCheerDone = false; shake = 0;
+      waitStuck = 0; lastWaitTarget = -1;
       particles = []; rings = []; floatTexts = [];
       playing = autoStart;
       updateHud();
@@ -1425,7 +1614,7 @@
       if (autoStart) setTimeout(() => showCheer(pickPhrase(CHEERS.start)), 240);
     }
 
-    function clearHints() { Object.values(keyEls).forEach(el => el.classList.remove('hint')); }
+    function clearHints() { Object.keys(keyEls).forEach(m => keyEls[m].classList.remove('hint')); }
 
     // ---------- 연주자 이름 (localStorage 저장) ----------
     function loadName() {
@@ -1449,13 +1638,13 @@
     // ---------- 응원 문구 ----------
     const CHEERS = {
       start: [
-        '{name} 준비됐지? 시작! 🎹',
+        '{name} 준비됐지? 양손 시작! 🎹',
         '오늘도 멋진 연주 기대할게, {name}! ✨',
-        '{name}, 우리 같이 연주해 볼까? 🎼'
+        '{name}, 우리 같이 양손으로 연주해 볼까? 🎼'
       ],
       combo5: [
         '와! {name} 5콤보! ✨',
-        '{name} 손가락이 춤추네! 💫',
+        '{name} 두 손이 척척! 💫',
         '{name} 리듬감 대박! 👏'
       ],
       combo10: [
@@ -1490,7 +1679,7 @@
         '{name}, 이번 곡 멋지게 마무리하자! ✨'
       ],
       resultHigh: [
-        '{name}, 정말 대단했어! 🏆',
+        '{name}, 양손 연주 정말 대단했어! 🏆',
         '{name} 덕분에 무대가 빛났어! 🌟'
       ],
       resultMid: [
@@ -1572,31 +1761,51 @@
       }
     }
 
-    // ---------- 판정 & 타격 임팩트 ----------
+    // ---------- 판정 (양손) ----------
+    // 마이크는 저음 근음이 약해 한 옥타브/5도 위 배음을 잡기도 하므로, 왼손 음은 배음까지 인정
+    function noteMatches(targetMidi, playedMidi, isMic) {
+      if (targetMidi === playedMidi) return true;
+      if (!isMic) return false;
+      if (targetMidi < 60) {
+        const d = playedMidi - targetMidi;
+        if (d === 12 || d === 19 || d === 24) return true;
+      }
+      return false;
+    }
+
     function handleNoteInput(midi, withAudioOut) {
       if (withAudioOut) playNoteSound(midi, 0.6, 0.42, panForMidi(midi));
       touchBurst(midi);
       if (!playing || mode === 'watch') return;
+      const isMic = !withAudioOut;
+      const playedHand = handOf(midi);
+      if (!handEnabled(playedHand)) return;
+      if (midi !== midi) return;
 
       if (mode === 'wait') {
-        const nextNote = timeline.find(n => !n.hit);
-        if (!nextNote) return;
-        if (nextNote.midi === midi && Math.abs(nextNote.time - songTime) <= 0.55) {
-          nextNote.hit = true;
-          const grade = Math.abs(nextNote.time - songTime) <= 0.3 ? 'PERFECT' : 'GREAT';
-          score += grade === 'PERFECT' ? 130 : 110;
-          combo += 1; hits += 1; judgedCount += 1;
-          if (grade === 'PERFECT') perfectStreak += 1; else perfectStreak = 0;
-          document.getElementById('waitHint').classList.remove('show');
-          updateHud();
-          onHit(grade, nextNote);
-        }
+        const t = pendingNotes(null);
+        if (!isFinite(t)) return;
+        const group = groupAt(t);
+        const target = group.find(n => noteMatches(n.midi, midi, isMic));
+        if (!target) return;
+        target.hit = true;
+        hits += 1; judgedCount += 1; combo += 1;
+        score += 130;
+        perfectStreak += 1;
+        waitStuck = 0;
+        document.getElementById('waitHint').classList.remove('show');
+        updateHud();
+        onHit('PERFECT', target);
+        if (isMic) creditGroupMates(group, target);
         return;
       }
 
+      // 리듬 게임 모드: 시간이 가장 가까운 같은 음
       let best = null, bestDiff = 999;
       for (const n of timeline) {
-        if (n.hit || n.missed || n.midi !== midi) continue;
+        if (n.hit || n.missed || n.skipped) continue;
+        if (!handEnabled(n.hand)) continue;
+        if (!noteMatches(n.midi, midi, isMic)) continue;
         const diff = Math.abs(n.time - songTime);
         if (diff < bestDiff) { bestDiff = diff; best = n; }
       }
@@ -1609,7 +1818,29 @@
         score += gain;
         updateHud();
         onHit(grade, best);
+        if (isMic) creditGroupMates(groupAt(best.time), best);
       }
+    }
+
+    // 마이크로 화음 중 한 음이 잡히면 같은 박자의 다른 손 음도 함께 인정
+    function creditGroupMates(group, hitNote) {
+      group.forEach(n => {
+        if (n === hitNote || n.hit || n.missed || n.skipped) return;
+        n.hit = true;
+        n.assisted = true;
+        hits += 1; judgedCount += 1;
+        score += 60;
+        const c = gameCanvas;
+        if (c && c.clientWidth) {
+          const rect = getLaneRect(n.midi, c.clientWidth);
+          burstAt(rect.x + rect.w / 2, c.clientHeight - 14, {
+            count: 9, speed: 120, ringMax: 42, ringWidth: 2, size: 2.6, lift: 26,
+            colors: n.hand === 'L' ? ['#a5b4fc', '#7c9cff', '#ffffff'] : ['#9ff3d0', '#6ce5b1', '#ffffff'],
+            ringColor: n.hand === 'L' ? '165,180,252' : '159,243,208'
+          });
+        }
+      });
+      updateHud();
     }
 
     function onHit(grade, note) {
@@ -1618,20 +1849,22 @@
       const x = rect.x + rect.w / 2;
       const hitY = c.clientHeight - 14;
       const perfect = grade === 'PERFECT';
+      const lh = note.hand === 'L';
       burstAt(x, hitY, {
-        count: perfect ? 30 : (grade === 'GREAT' ? 22 : 16),
+        count: perfect ? (lh ? 26 : 30) : (grade === 'GREAT' ? 22 : 16),
         colors: perfect
-          ? ['#ffe066', '#ffd166', '#fff3b0', '#ffffff', '#6ce5b1']
-          : ['#68b5ff', '#9ff3d0', '#ffffff', '#ffd166'],
+          ? (lh ? ['#a5b4fc', '#7c9cff', '#c4b5fd', '#ffffff', '#6ce5b1'] : ['#ffe066', '#ffd166', '#fff3b0', '#ffffff', '#6ce5b1'])
+          : (lh ? ['#77b6ff', '#a78bfa', '#ffffff', '#c7d2fe'] : ['#68b5ff', '#9ff3d0', '#ffffff', '#ffd166']),
         speed: perfect ? 260 : 200,
         ringMax: perfect ? 98 : 74,
-        ringColor: perfect ? '255,224,102' : '134,197,255',
+        ringColor: perfect ? (lh ? '165,180,252' : '255,224,102') : (lh ? '119,182,255' : '134,197,255'),
         ringWidth: perfect ? 5 : 3.5,
         lift: perfect ? 90 : 55
       });
       shake = Math.min(6.5, shake + (perfect ? 3.2 : 1.6));
       flashKey(note.midi);
-      showJudge(grade + (perfect ? '! ⭐' : '!'), perfect ? '#ffe066' : (grade === 'GREAT' ? '#6ce5b1' : '#68b5ff'), perfect);
+      const color = perfect ? (lh ? '#a5b4fc' : '#ffe066') : (grade === 'GREAT' ? '#6ce5b1' : '#68b5ff');
+      showJudge(grade + (perfect ? '! ⭐' : '!'), color, perfect);
       if (combo >= 2) addFloatText(x, hitY - 26, `${combo} COMBO`, perfect ? '#ffe066' : '#9ff3d0');
       bumpHud();
       checkCheers(grade);
@@ -1659,6 +1892,7 @@
     function getLaneRect(midi, width) {
       const k = MIDI_TO_KEY[midi];
       const whiteW = width / whiteKeys.length;
+      if (!k) return { x: 0, w: whiteW };
       if (!k.black) {
         const idx = whiteIndexByMidi[midi];
         return { x: idx * whiteW + 1.5, w: whiteW - 3 };
@@ -1710,13 +1944,15 @@
       const c = gameCanvas;
       if (!c || !c.clientWidth) return;
       const rect = getLaneRect(midi, c.clientWidth);
+      const lh = handOf(midi) === 'L';
       burstAt(rect.x + rect.w / 2, c.clientHeight - 14, {
         count: 10,
         speed: 135,
         ringMax: 46,
         ringWidth: 2,
         size: 3,
-        colors: ['#9ff3d0', '#6ce5b1', '#ffffff', '#68b5ff'],
+        colors: lh ? ['#a5c8ff', '#77b6ff', '#ffffff', '#c4b5fd'] : ['#9ff3d0', '#6ce5b1', '#ffffff', '#ffd166'],
+        ringColor: lh ? '150,190,255' : '159,243,208',
         lift: 30
       });
       flashKey(midi);
@@ -1736,62 +1972,108 @@
       });
     }
 
+    // ---------- 대보표 (높은음자리표 + 낮은음자리표) ----------
+    let staffGeo = null;
+
     function drawStaff() {
       const w = staffCanvas.clientWidth, h = staffCanvas.clientHeight;
       sctx.clearRect(0, 0, w, h);
-      const stepGap = 4.0, baseE4Y = h * 0.72;
-      const stepToY = (step) => baseE4Y - (step - 2) * stepGap;
+      if (!w || !h) return;
 
-      sctx.strokeStyle = '#9b9280'; sctx.lineWidth = 1.2;
-      for (let s = 2; s <= 10; s += 2) {
-        const y = stepToY(s);
-        sctx.beginPath(); sctx.moveTo(12, y); sctx.lineTo(w - 12, y); sctx.stroke();
+      const g = Math.max(4.4, Math.min(9, (h - 24) / 12.8));
+      const blockH = 12.8 * g;
+      const yE4 = (h - blockH) / 2 + 6 * g;      // 높은음자리표 맨 아랫줄(E4)
+      const yG2 = yE4 + 6.8 * g;                 // 낮은음자리표 맨 아랫줄(G2)
+      const yTreble = (step) => yE4 - (step - 2) * (g / 2);
+      const yBass = (p) => yG2 - (p - 18) * (g / 2);
+      const x0 = 8, x1 = w - 8;
+      const headX = 84;
+      staffGeo = { g, yE4, yG2, yTreble, yBass, headX };
+
+      const line = (ax, ay, bx, by) => {
+        sctx.beginPath(); sctx.moveTo(ax, ay); sctx.lineTo(bx, by); sctx.stroke();
+      };
+
+      // 오선
+      sctx.strokeStyle = '#8f8776'; sctx.lineWidth = 1.1;
+      for (let s = 2; s <= 10; s += 2) line(x0, yTreble(s), x1, yTreble(s));
+      for (let p = 18; p <= 26; p += 2) line(x0, yBass(p), x1, yBass(p));
+
+      // 큰보표 묶음 괄호
+      const yTop = yTreble(10), yBot = yG2, yMid = (yTop + yBot) / 2;
+      sctx.strokeStyle = '#4a4438'; sctx.lineWidth = Math.max(1.2, g * 0.22);
+      sctx.beginPath();
+      sctx.moveTo(11, yTop);
+      sctx.quadraticCurveTo(3, yTop + (yMid - yTop) * 0.45, 10, yMid);
+      sctx.quadraticCurveTo(3, yMid + (yBot - yMid) * 0.55, 11, yBot);
+      sctx.stroke();
+
+      // 마디선
+      const spb = 60 / currentSong.bpm;
+      const pxPerSec = 96 * speed;
+      const barCount = Math.ceil(songTotalBeats / 4);
+      sctx.strokeStyle = 'rgba(90, 84, 70, 0.5)'; sctx.lineWidth = 1;
+      for (let bar = 1; bar <= barCount; bar++) {
+        const x = headX + (bar * 4 * spb - songTime) * pxPerSec;
+        if (x < 46 || x > w - 10) continue;
+        line(x, yTop, x, yBot);
       }
-      sctx.fillStyle = '#2c2923'; sctx.font = '42px serif';
-      sctx.fillText('𝄞', 16, baseE4Y + 6);
 
-      const headX = 82;
-      sctx.strokeStyle = 'rgba(255, 122, 162, 0.7)'; sctx.lineWidth = 2;
-      sctx.beginPath(); sctx.moveTo(headX, 12); sctx.lineTo(headX, h - 10); sctx.stroke();
+      // 음자리표
+      sctx.fillStyle = '#2c2923';
+      sctx.font = `${Math.round(g * 4.6)}px "Apple Symbols", "Noto Music", serif`;
+      sctx.textAlign = 'left';
+      sctx.textBaseline = 'alphabetic';
+      sctx.fillText('𝄞', 16, yE4 + g * 0.95);
+      sctx.fillText('𝄢', 16, yG2 - g * 0.55);
 
-      const pxPerSec = 95 * speed;
+      // 마디 진행 위치(연주선)
+      sctx.strokeStyle = 'rgba(255, 122, 162, 0.75)'; sctx.lineWidth = 2;
+      line(headX, yTop - g * 0.8, headX, yBot + g * 0.4);
+
+      // 다음 연주할 음(손별)
+      const nextR = pendingNotes('R'), nextL = pendingNotes('L');
+
+      // 음표
       for (const n of timeline) {
+        if (!handEnabled(n.hand)) continue;
         const x = headX + (n.time - songTime) * pxPerSec;
-        if (x < 56 || x > w - 16) continue;
+        if (x < 48 || x > w - 10) continue;
         const k = MIDI_TO_KEY[n.midi];
-        const y = stepToY(k.staffStep);
+        if (!k) continue;
+        const lh = n.hand === 'L';
+        const y = lh ? yBass(k.p) : yTreble(k.step);
+        const isNext = !n.hit && !n.missed && !n.skipped &&
+          Math.abs(n.time - (lh ? nextL : nextR)) < 0.001;
 
-        // Ledger lines for C4 (0) or A5/C6 (12, 14)
-        if (k.staffStep === 0 || k.staffStep >= 12) {
-          sctx.strokeStyle = '#2c2923'; sctx.lineWidth = 1.2;
-          if (k.staffStep === 0) {
-            sctx.beginPath(); sctx.moveTo(x - 9, stepToY(0)); sctx.lineTo(x + 9, stepToY(0)); sctx.stroke();
-          }
-          if (k.staffStep >= 12) {
-            sctx.beginPath(); sctx.moveTo(x - 9, stepToY(12)); sctx.lineTo(x + 9, stepToY(12)); sctx.stroke();
-          }
-          if (k.staffStep >= 14) {
-            sctx.beginPath(); sctx.moveTo(x - 9, stepToY(14)); sctx.lineTo(x + 9, stepToY(14)); sctx.stroke();
-          }
+        // 덧줄 (높은음자리표 C4/A5/C6)
+        if (!lh && (k.step === 0 || k.step >= 12)) {
+          sctx.strokeStyle = '#2c2923'; sctx.lineWidth = 1.1;
+          const steps = k.step === 0 ? [0] : (k.step >= 14 ? [12, 14] : [12]);
+          steps.forEach(st => line(x - g * 1.15, yTreble(st), x + g * 1.15, yTreble(st)));
         }
 
-        const isNext = !n.hit && !n.missed && Math.abs(n.time - songTime) < 0.25;
-        sctx.fillStyle = n.hit ? '#22c55e' : (isNext ? '#ef4444' : '#1c2230');
-        sctx.beginPath(); sctx.ellipse(x, y, 5.8, 4.1, -0.3, 0, Math.PI * 2); sctx.fill();
-
-        sctx.strokeStyle = sctx.fillStyle; sctx.lineWidth = 1.5;
+        const baseColor = lh ? '#2f6fd0' : '#0e8a63';
+        sctx.fillStyle = n.hit ? (lh ? '#7d9dc9' : '#6fae95') : (isNext ? '#e0483c' : baseColor);
         sctx.beginPath();
-        if (k.staffStep >= 6) { sctx.moveTo(x - 5.2, y); sctx.lineTo(x - 5.2, y + 18); }
-        else { sctx.moveTo(x + 5.2, y); sctx.lineTo(x + 5.2, y - 18); }
+        sctx.ellipse(x, y, g * 0.72, g * 0.52, -0.32, 0, Math.PI * 2);
+        sctx.fill();
+
+        sctx.strokeStyle = sctx.fillStyle; sctx.lineWidth = 1.3;
+        sctx.beginPath();
+        if (!lh ? k.step >= 6 : (k.p % 7) >= 4) {
+          sctx.moveTo(x - g * 0.64, y); sctx.lineTo(x - g * 0.64, y + g * 2.3);
+        } else {
+          sctx.moveTo(x + g * 0.64, y); sctx.lineTo(x + g * 0.64, y - g * 2.3);
+        }
         sctx.stroke();
 
-        if (k.sharp) { sctx.font = 'bold 11px sans-serif'; sctx.fillText('♯', x - 13, y + 4); }
-        if (labelMode !== 'none') {
-          sctx.font = 'bold 10px sans-serif'; sctx.textAlign = 'center';
-          sctx.fillText(labelMode === 'ko' ? k.ko : k.en, x, h - 3);
-          sctx.textAlign = 'left';
+        if (k.black && !lh) {
+          sctx.font = `bold ${Math.round(g * 1.5)}px sans-serif`;
+          sctx.fillText('♯', x - g * 2.1, y + g * 0.5);
         }
       }
+
     }
 
     function drawStage(dt) {
@@ -1803,20 +2085,34 @@
         shake = Math.max(0, shake - dt * 38);
       }
       const whiteW = w / whiteKeys.length;
+      const splitX = whiteW * 7;   // 가온도(C4) 경계
+
       for (let i = 0; i < whiteKeys.length; i++) {
-        gctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.04)';
+        const lhSide = i < 7;
+        gctx.fillStyle = lhSide ? 'rgba(110, 160, 255, 0.045)' : 'rgba(108, 229, 177, 0.035)';
+        if (i % 2 === 0) gctx.fillStyle = lhSide ? 'rgba(110, 160, 255, 0.065)' : 'rgba(108, 229, 177, 0.055)';
         gctx.fillRect(i * whiteW, 0, whiteW, h);
-        gctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        gctx.strokeStyle = 'rgba(255,255,255,0.055)';
         gctx.beginPath(); gctx.moveTo(i * whiteW, 0); gctx.lineTo(i * whiteW, h); gctx.stroke();
       }
+
+      // 손 경계
+      gctx.strokeStyle = 'rgba(255, 209, 102, 0.28)'; gctx.lineWidth = 1.5;
+      gctx.beginPath(); gctx.moveTo(splitX, 0); gctx.lineTo(splitX, h); gctx.stroke();
+
+      // 판정선 (왼손 하늘 / 오른손 민트)
       const hitY = h - 14;
-      gctx.strokeStyle = 'rgba(108, 229, 177, 0.75)'; gctx.lineWidth = 3;
-      gctx.beginPath(); gctx.moveTo(0, hitY); gctx.lineTo(w, hitY); gctx.stroke();
+      gctx.lineWidth = 3;
+      gctx.strokeStyle = 'rgba(119, 182, 255, 0.8)';
+      gctx.beginPath(); gctx.moveTo(0, hitY); gctx.lineTo(splitX, hitY); gctx.stroke();
+      gctx.strokeStyle = 'rgba(108, 229, 177, 0.8)';
+      gctx.beginPath(); gctx.moveTo(splitX, hitY); gctx.lineTo(w, hitY); gctx.stroke();
 
       const lookAhead = 2.4, pxPerSec = hitY / lookAhead;
       clearHints();
 
       for (const n of timeline) {
+        if (!handEnabled(n.hand)) continue;
         const timeToHit = n.time - songTime;
         const bottomY = hitY - timeToHit * pxPerSec;
         const barH = Math.max(20, n.dur * pxPerSec * 0.88);
@@ -1825,16 +2121,28 @@
 
         const rect = getLaneRect(n.midi, w);
         const k = MIDI_TO_KEY[n.midi];
-        let fill = k.black ? '#7c9cff' : '#6ce5b1';
-        if (n.hit) fill = 'rgba(108, 229, 177, 0.28)';
+        if (!k) continue;
+        const lh = n.hand === 'L';
+        const near = Math.abs(timeToHit) < 0.25;
+
+        let fill;
+        if (n.hit) fill = lh ? 'rgba(119, 182, 255, 0.30)' : 'rgba(108, 229, 177, 0.28)';
         else if (n.missed) fill = 'rgba(255, 107, 107, 0.35)';
-        else if (Math.abs(timeToHit) < 0.25) {
-          fill = '#ffd166';
-          if (keyEls[n.midi]) keyEls[n.midi].classList.add('hint');
-        }
+        else if (n.skipped) fill = 'rgba(150,150,160,0.20)';
+        else if (lh) fill = k.black ? '#a78bfa' : '#77b6ff';
+        else fill = k.black ? '#e0b23c' : '#6ce5b1';
+
         gctx.fillStyle = fill;
         roundRect(gctx, rect.x, topY, rect.w, barH, 6);
         gctx.fill();
+
+        if (!n.hit && near) {
+          if (keyEls[n.midi]) keyEls[n.midi].classList.add('hint');
+          gctx.strokeStyle = 'rgba(255,255,255,0.9)'; gctx.lineWidth = 1.8;
+          roundRect(gctx, rect.x, topY, rect.w, barH, 6);
+          gctx.stroke();
+        }
+
         if (!n.hit && barH >= 18 && labelMode !== 'none') {
           gctx.fillStyle = '#0e1420'; gctx.font = 'bold 11px sans-serif'; gctx.textAlign = 'center';
           gctx.fillText(labelMode === 'en' ? k.en : k.ko, rect.x + rect.w / 2, bottomY - 6);
@@ -1929,7 +2237,8 @@
       const name = playerName.trim();
       const medal = acc >= 90 ? '🥇' : acc >= 75 ? '🥈' : acc >= 55 ? '🥉' : '🌱';
       document.getElementById('resultTitle').textContent = name ? `🎉 ${name}, 연주 완료!` : '🎉 연주 완료!';
-      document.getElementById('resultSummary').textContent = `${currentSong.title} · 점수 ${score}점 · 정확도 ${acc}% ${medal}`;
+      document.getElementById('resultSummary').textContent =
+        `${currentSong.title} · ${HAND_LABEL[handMode]} · 점수 ${score}점 · 정확도 ${acc}% ${medal}`;
       const pool = acc >= 80 ? CHEERS.resultHigh : (acc >= 55 ? CHEERS.resultMid : CHEERS.resultLow);
       document.getElementById('resultPraise').textContent = pickPhrase(pool);
       document.getElementById('resultOverlay').classList.remove('hidden');
@@ -1950,12 +2259,32 @@
 
       if (playing) {
         if (mode === 'wait') {
-          const nextNote = timeline.find(n => !n.hit);
-          if (nextNote && songTime >= nextNote.time) {
-            songTime = nextNote.time;
-            document.getElementById('waitHint').classList.add('show');
+          const t = pendingNotes(null);
+          if (isFinite(t)) {
+            if (t !== lastWaitTarget) {
+              lastWaitTarget = t;
+              lastDetectedMidi = null;     // 같은 음 반복도 다시 인식
+              lastDetectTime = 0;
+            }
+            if (songTime >= t) {
+              songTime = t;
+              document.getElementById('waitHint').classList.add('show');
+              waitStuck += dt;
+              if (waitStuck > 10) {       // 10초 막히면 이 마디는 넘어가기
+                const grp = groupAt(t);
+                grp.forEach(n => { n.skipped = true; });
+                waitStuck = 0;
+                document.getElementById('waitHint').classList.remove('show');
+                showCheer('여기는 넘어가고 다음으로 갈게! ▶');
+              }
+            } else {
+              songTime += dt * speed;
+              document.getElementById('waitHint').classList.remove('show');
+              waitStuck = 0;
+            }
           } else {
             songTime += dt * speed;
+            waitStuck = 0;
           }
         } else {
           songTime += dt * speed;
@@ -1969,27 +2298,28 @@
         }
 
         for (const n of timeline) {
+          if (n.skipped) { n.guided = true; continue; }
           if (!n.guided && songTime >= n.time) {
             n.guided = true;
-            if (mode === 'watch' || guideSound) playNoteSound(n.midi, n.dur / speed, mode === 'watch' ? 0.5 : 0.22, panForMidi(n.midi));
+            if (handEnabled(n.hand) && (mode === 'watch' || guideSound)) {
+              playNoteSound(n.midi, Math.min(2.4, n.dur / speed), mode === 'watch' ? 0.5 : 0.2, panForMidi(n.midi));
+            }
           }
-          if (mode === 'game' && !n.hit && !n.missed && songTime - n.time > 0.42) {
+          if (mode === 'game' && !n.hit && !n.missed && !n.skipped && handEnabled(n.hand) &&
+              songTime - n.time > 0.42) {
             n.missed = true; combo = 0; perfectStreak = 0; judgedCount += 1;
             showJudge('MISS', '#ff6b6b'); updateHud();
           }
         }
 
-        const lastNote = timeline[timeline.length - 1];
-        if (!endCheerDone && lastNote) {
-          const totalDur = lastNote.time + lastNote.dur;
-          if (totalDur > 4 && songTime > totalDur * 0.75) {
-            endCheerDone = true;
-            showCheer(pickPhrase(CHEERS.end));
-          }
+        if (!endCheerDone && songEnd > 4 && songTime > songEnd * 0.75) {
+          endCheerDone = true;
+          showCheer(pickPhrase(CHEERS.end));
         }
-        if (lastNote && songTime > lastNote.time + lastNote.dur + 0.8) {
+        if (songTime > songEnd + 0.9) {
           playing = false;
           document.getElementById('btnPlayPause').textContent = '▶ 시작하기';
+          document.getElementById('waitHint').classList.remove('show');
           showResult();
         }
       }
@@ -2011,13 +2341,36 @@
       });
     }
 
+    const HAND_LABEL = { both: '양손', right: '오른손', left: '왼손' };
+
     function updateTitleBar() {
       document.getElementById('currentSongTitle').textContent = currentSong.title;
       const modeName = mode === 'wait' ? '기다림 연습' : (mode === 'game' ? '리듬 게임' : '자동 연주');
       const name = playerName.trim();
-      document.getElementById('currentModeLabel').textContent = name
-        ? `${name} · ${modeName} · ${speed}x`
-        : `${modeName} · ${speed}x`;
+      const rest = `${modeName} · ${HAND_LABEL[handMode]} · ${speed}x`;
+      document.getElementById('currentModeLabel').textContent = name ? `${name} · ${rest}` : rest;
+      document.getElementById('staffTag').innerHTML =
+        handMode === 'both'
+          ? '대보표 · <b style="color:#0e8a63">오른손 ↑</b> / <b style="color:#2f6fd0">왼손 ↓</b>'
+          : (handMode === 'right'
+            ? '높은음자리표 · <b style="color:#0e8a63">오른손</b>'
+            : '낮은음자리표 · <b style="color:#2f6fd0">왼손</b>');
+    }
+
+    function setHandMode(h) {
+      if (!HAND_LABEL[h]) return;
+      handMode = h;
+      try { localStorage.setItem(HAND_KEY, h); } catch (e) {}
+      document.getElementById('handToggle').querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', b.dataset.hand === h);
+      });
+      // 새로 켠 손의 지난 음들은 건너뛴 것으로 처리
+      timeline.forEach(n => {
+        if (!n.hit && !n.missed && !n.skipped && handEnabled(n.hand) && n.time < songTime - 0.45) {
+          n.skipped = true;   // 새로 켠 손의 지난 음은 MISS로 몰지 않고 건너뜀
+        }
+      });
+      updateTitleBar();
     }
 
     document.getElementById('catTabs').querySelectorAll('.cat-tab').forEach(btn => {
@@ -2036,6 +2389,10 @@
         mode = btn.dataset.mode;
         updateTitleBar();
       };
+    });
+
+    document.getElementById('handToggle').querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => setHandMode(btn.dataset.hand);
     });
 
     document.getElementById('btnMic').onclick = () => toggleMic(false);
@@ -2087,14 +2444,23 @@
       el.addEventListener('blur', apply);
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
     });
-    // 태블릿 크롬·iOS: 첫 터치에서 오디오 잠금 해제
+
+    // 태블릿 크롬·iOS: 첫 터치에서 오디오 잠금 해제 / 손가락을 떼면 눌림 해제
     window.addEventListener('pointerdown', () => ensureAudio(), { passive: true });
+    window.addEventListener('pointerup', (e) => releaseKey(e.pointerId));
+    window.addEventListener('pointercancel', (e) => releaseKey(e.pointerId));
+    window.addEventListener('blur', () => { activePointers.clear(); Object.keys(keyEls).forEach(m => keyEls[m].classList.remove('active')); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && audioCtx) ensureAudio(); });
 
-    window.addEventListener('resize', resizeCanvases);
+    window.addEventListener('resize', () => { resizeCanvases(); });
+    try {
+      const savedHand = localStorage.getItem(HAND_KEY);
+      if (savedHand && HAND_LABEL[savedHand]) handMode = savedHand;
+    } catch (e) {}
     loadName();
     buildKeyboard();
     renderSongList();
+    setHandMode(handMode);
     updateTitleBar();
     resetRun(false);
     resizeCanvases();
