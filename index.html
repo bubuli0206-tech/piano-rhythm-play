@@ -1534,7 +1534,7 @@
 
         if (avail >= 3.5) {
           out.push({ midi: rootMidi, start: b0, dur: 1.9 });
-          if (bar % 4 === 0) out.push({ midi: fifthMidi, start: b0, dur: 1.9 });   // 두 음 화음
+          if (bar > 0 && bar % 4 === 0) out.push({ midi: fifthMidi, start: b0, dur: 1.9 });   // 2마디 이후부터 두 음 화음
           out.push({ midi: bar % 2 === 1 ? thirdMidi : fifthMidi, start: b0 + 2, dur: Math.min(1.9, avail - 2) });
         } else {
           out.push({ midi: rootMidi, start: b0, dur: Math.max(0.4, avail) });
@@ -2269,7 +2269,7 @@
               songTime = t;
               document.getElementById('waitHint').classList.add('show');
               waitStuck += dt;
-              if (waitStuck > 10) {       // 10초 막히면 이 마디는 넘어가기
+              if (waitStuck > 12 && judgedCount > 0) {  // 한 음이라도 친 뒤 12초 막히면 넘어가기
                 const grp = groupAt(t);
                 grp.forEach(n => { n.skipped = true; });
                 waitStuck = 0;
