@@ -1508,11 +1508,11 @@
       const name = playerName.trim();
       if (name) return raw.replace(/\{name\}/g, name);
       return raw
-        .replace(/\s*\{name\}\s*[,，]?\s*/g, ' ')
-        .replace(/\s*([!?.~])\s*/g, '$1 ')
+        .replace(/\s*\{name\}\s*/g, ' ')
+        .replace(/[,，]\s*([!?.~])/g, '$1')
+        .replace(/\s*([!?.~])/g, '$1 ')
         .replace(/\s{2,}/g, ' ')
-        .replace(/^[\s,]+/, '')
-        .trim();
+        .replace(/^[\s,，]+|[\s,，]+$/g, '');
     }
 
     function showCheer(text) {
