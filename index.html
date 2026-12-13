@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#111622" />
-  <title>피아노 리듬 놀이터 (30곡 완곡 · 소리 인식)</title>
+  <title>피아노 리듬 놀이터 (80곡 완곡 · 소리 인식)</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <style>
@@ -341,7 +341,7 @@
     }
 
     .cat-tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px;
     }
     .cat-tab {
       padding: 9px 8px; border-radius: 12px; border: 1px solid var(--border);
@@ -352,6 +352,21 @@
       background: linear-gradient(135deg, rgba(104, 181, 255, 0.22), rgba(108, 229, 177, 0.22));
       color: var(--text); border-color: var(--accent);
     }
+
+    .search-row { margin-bottom: 8px; }
+    .search-row input {
+      width: 100%; box-sizing: border-box; background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px;
+      color: var(--text); font-family: inherit; font-size: 13px; font-weight: 600; outline: none;
+    }
+    .search-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(108, 229, 177, 0.2); }
+    .search-row input::placeholder { color: var(--muted); font-weight: 500; }
+    .song-count { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .song-cat-chip {
+      display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 6px;
+      background: rgba(108, 229, 177, 0.16); color: var(--accent); font-size: 10px; font-weight: 800;
+    }
+    .song-empty { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 13px; font-weight: 700; }
 
     .song-list { display: grid; gap: 8px; margin-bottom: 14px; max-height: 250px; overflow-y: auto; padding-right: 4px; }
     .song-card {
@@ -427,7 +442,7 @@
     <div class="controls-bar">
       <button class="pill-btn primary" id="btnPlayPause">▶ 시작하기</button>
       <button class="pill-btn" id="btnRestart">↺ 처음부터</button>
-      <button class="pill-btn" id="btnSongPicker">🎵 30곡 고르기</button>
+      <button class="pill-btn" id="btnSongPicker">🎵 80곡 고르기</button>
       <div class="hand-toggle" id="handToggle">
         <button data-hand="both" class="active">양손</button>
         <button data-hand="right">오른손</button>
@@ -477,8 +492,8 @@
   <!-- Picker Modal -->
   <div class="overlay" id="pickerOverlay">
     <div class="modal">
-      <h2>🎹 피아노 리듬 놀이터 (30곡 완곡)</h2>
-      <p>장르를 고르고 연주할 곡을 선택해 보세요. 30곡 모두 인트로부터 후렴·엔딩까지 이어지는 <b>완곡</b>이고, 실제 피아노 소리를 마이크로 인식해 왼손 반주와 오른손 멜로디를 함께 칩니다. 위쪽 진행 바에서 지금 몇 마디째인지 볼 수 있어요.</p>
+      <h2>🎹 피아노 리듬 놀이터 (80곡 완곡)</h2>
+      <p>장르를 고르고 연주할 곡을 선택해 보세요. 80곡 모두 인트로부터 후렴·엔딩까지 이어지는 <b>완곡</b>이고, 실제 피아노 소리를 마이크로 인식해 왼손 반주와 오른손 멜로디를 함께 칩니다. 위쪽 진행 바에서 지금 몇 마디째인지 볼 수 있어요.</p>
 
       <div class="hand-legend">
         <span><i class="i-lh"></i>왼손 반주 (파랑·보라)</span>
@@ -491,10 +506,16 @@
       </div>
 
       <div class="cat-tabs" id="catTabs">
+        <button class="cat-tab" data-cat="free">🎹 무료 악보 (50)</button>
         <button class="cat-tab active" data-cat="kpop">🎤 최신 가요 (10)</button>
         <button class="cat-tab" data-cat="orch">🎻 오케스트라 (10)</button>
         <button class="cat-tab" data-cat="xmas">🎄 크리스마스 (10)</button>
       </div>
+
+      <div class="search-row">
+        <input type="search" id="songSearch" placeholder="🔎 곡 이름으로 찾기 (예: 엘리제, 아리랑, 왈츠)" autocomplete="off" enterkeyhint="search" />
+      </div>
+      <div class="song-count" id="songCount"></div>
 
       <div class="song-list" id="songList"></div>
 
@@ -1249,6 +1270,618 @@
             B4:1 C5:1 D5:2 | C5:4 |`
         }
       },
+      // ===== 무료 악보 50곡 · 1) 동요·세계 민요 (19곡) =====
+      {
+        id: 'free_twinkle', cat: 'free', title: '작은 별 (반짝반짝)', subtitle: '세계 동요 · Lv.1', bpm: 104,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `C4:2 E4:2 | G4:4`,
+          A: `C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2`,
+          B: `G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 | G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2`,
+          coda: `C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2 | C4:4`
+        }
+      },
+      {
+        id: 'free_nabiya', cat: 'free', title: '나비야', subtitle: '독일 민요 · Lv.1', bpm: 116,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `G4:2 E4:2 | C4:4`,
+          A: `G4:1 E4:1 E4:2 | F4:1 D4:1 D4:2 | C4:1 D4:1 E4:1 F4:1 | G4:1 G4:1 G4:2
+            G4:1 E4:1 E4:2 | F4:1 D4:1 D4:2 | C4:1 E4:1 G4:2 | E4:4`,
+          B: `D4:1 D4:1 D4:1 D4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 D4:1 D4:1 | E4:1 E4:1 E4:2
+            G4:1 E4:1 E4:2 | F4:1 D4:1 D4:2 | C4:1 E4:1 G4:2 | C4:4`,
+          coda: `G4:1 E4:1 E4:2 | C4:4`
+        }
+      },
+      {
+        id: 'free_school_bell', cat: 'free', title: '학교종', subtitle: '미국 동요 · Lv.1', bpm: 108,
+        form: 'intro A A A A A A coda',
+        parts: {
+          intro: `G4:1 G4:1 A4:1 A4:1 | G4:2 E4:2`,
+          A: `G4:1 G4:1 A4:1 A4:1 | G4:1 G4:1 E4:2 | G4:1 G4:1 E4:1 E4:1 | D4:2 R:2
+            G4:1 G4:1 A4:1 A4:1 | G4:1 G4:1 E4:2 | G4:1 E4:1 D4:1 E4:1 | C4:4`,
+          coda: `G4:1 E4:1 D4:1 E4:1 | C4:4`
+        }
+      },
+      {
+        id: 'free_airplane', cat: 'free', title: '비행기', subtitle: '미국 민요 · Lv.1', bpm: 112,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `E4:1 D4:1 C4:1 D4:1 | C4:4`,
+          A: `E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 D4:2 | E4:1 G4:1 G4:2
+            E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:1 E4:1 | D4:1 D4:1 E4:1 D4:1 | C4:4`,
+          B: `E4:1 G4:1 G4:1 G4:1 | E4:1 D4:1 C4:2 | D4:1 E4:1 D4:1 E4:1 | D4:2 R:2
+            E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 E4:1 D4:1 | C4:4`,
+          coda: `E4:1 D4:1 C4:2 | C4:4`
+        }
+      },
+      {
+        id: 'free_three_bears', cat: 'free', title: '곰 세 마리', subtitle: '한국 동요 · Lv.1', bpm: 124,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `C4:1 C4:1 G4:1 G4:1 | C4:4`,
+          A: `C4:1 C4:1 C4:0.5 C4:0.5 C4:1 | E4:1 G4:1 G4:0.5 E4:0.5 C4:1
+            G4:0.5 G4:0.5 E4:0.5 G4:0.5 G4:0.5 E4:0.5 C4:1 | C4:2 R:2`,
+          B: `G4:0.5 G4:0.5 E4:0.5 C4:0.5 G4:0.5 G4:0.5 G4:1 | G4:0.5 G4:0.5 E4:0.5 C4:0.5 G4:0.5 G4:0.5 G4:1
+            G4:0.5 G4:0.5 E4:0.5 C4:0.5 G4:0.5 G4:0.5 A4:0.5 G4:0.5 | C4:0.5 G4:0.5 C4:0.5 G4:0.5 E4:0.5 D4:0.5 C4:1`,
+          coda: `E4:1 D4:1 C4:2 | C4:4`
+        }
+      },
+      {
+        id: 'free_arirang', cat: 'free', title: '아리랑', subtitle: '한국 민요 · Lv.1', bpm: 88, bb: 3,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `D4:2 E4:1 | D4:3`,
+          A: `D4:1 E4:1 D4:1 | E4:1 G4:1 A4:1 | G4:1 A4:1 B4:1 | A4:2 G4:1
+            E4:1 D4:1 E4:1 | D4:1 E4:1 G4:1 | A4:1 G4:1 E4:1 | D4:2 R:1`,
+          B: `G4:1 A4:1 B4:1 | A4:1 G4:1 E4:1 | D4:1 E4:1 G4:1 | A4:2 G4:1
+            G4:1 A4:1 B4:1 | A4:1 G4:1 E4:1 | D4:1 E4:1 D4:1 | D4:2 R:1`,
+          coda: `G4:1 A4:1 G4:1 | E4:1 D4:1 E4:1 | G4:1 A4:1 G4:1 | G4:3`
+        }
+      },
+      {
+        id: 'free_hometown_spring', cat: 'free', title: '고향의 봄', subtitle: '홍난파 · Lv.2', bpm: 92,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `G4:2 E4:2 | C4:4`,
+          A: `G4:1 G4:1 E4:1 F4:1 | G4:2 A4:2 | A4:1 G4:1 E4:1 D4:1 | C4:2 D4:2
+            E4:1 E4:1 D4:1 D4:1 | C4:1 D4:1 C4:2 | A4:1 A4:1 G4:2 | E4:1 D4:1 C4:2`,
+          B: `D4:1 D4:1 E4:1 C4:1 | D4:1 D4:1 E4:1 G4:1 | A4:1 C5:1 E5:1 D5:1 | C5:2 D5:2
+            E4:1 E4:1 D4:1 D4:1 | C4:1 D4:1 C4:2 | A4:2 G4:2 | G4:1 E4:1 D4:1 C4:1`,
+          coda: `G4:1 E4:1 D4:1 C4:1 | C4:4`
+        }
+      },
+      {
+        id: 'free_london_bridge', cat: 'free', title: '런던 다리', subtitle: '영국 동요 · Lv.1', bpm: 120,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `G4:1 A4:1 G4:1 F4:1 | G4:4`,
+          A: `G4:1 A4:1 G4:1 F4:1 | E4:1 F4:1 G4:2 | D4:1 E4:1 F4:2 | E4:1 F4:1 G4:2
+            G4:1 A4:1 G4:1 F4:1 | E4:1 F4:1 G4:2 | D4:2 G4:2 | G4:4`,
+          B: `C5:1 C5:1 B4:1 A4:1 | G4:1 A4:1 B4:2 | A4:1 B4:1 C5:2 | B4:1 A4:1 G4:2
+            G4:1 A4:1 G4:1 F4:1 | E4:1 F4:1 G4:2 | D4:2 G4:2 | G4:4`,
+          coda: `D4:2 G4:2 | G4:4`
+        }
+      },
+      {
+        id: 'free_old_macdonald', cat: 'free', title: '올드 맥도널드', subtitle: '미국 동요 · Lv.1', bpm: 116,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `G4:1 G4:1 D4:1 D4:1 | G4:4`,
+          A: `G4:1 G4:1 G4:1 D4:1 | E4:1 E4:1 D4:2 | B4:1 B4:1 A4:1 A4:1 | G4:2 D4:2
+            G4:1 G4:1 G4:1 D4:1 | E4:1 E4:1 D4:2 | B4:1 B4:1 A4:1 A4:1 | G4:4`,
+          B: `D4:1 G4:1 G4:1 G4:1 | D4:1 E4:1 E4:2 | D4:1 G4:1 G4:1 D4:1 | E4:1 E4:1 E4:2
+            D4:1 G4:1 G4:1 G4:1 | D4:1 E4:1 E4:2 | B4:1 B4:1 A4:1 A4:1 | G4:4`,
+          coda: `G4:1 G4:1 D4:1 D4:1 | G4:4`
+        }
+      },
+      {
+        id: 'free_happy_birthday', cat: 'free', title: '생일 축하 노래', subtitle: '세계 동요 · Lv.1', bpm: 112, bb: 3,
+        form: 'intro A A A A A A coda',
+        parts: {
+          intro: `C5:3 | G4:3`,
+          A: `G4:0.75 G4:0.25 A4:1 G4:1 | C5:1 B4:2 | G4:0.75 G4:0.25 A4:1 G4:1 | D5:1 C5:2
+            G5:0.75 G5:0.25 G5:1 E5:1 | C5:1 B4:1 A4:1 | F5:0.75 F5:0.25 E5:1 C5:1 | D5:1 C5:2`,
+          coda: `F5:0.75 F5:0.25 E5:1 C5:1 | D5:1 C5:2`
+        }
+      },
+      {
+        id: 'free_auld_lang_syne', cat: 'free', title: '올드 랭 사인', subtitle: '스코틀랜드 민요 · Lv.1', bpm: 88,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `C4:2 F4:2 | C5:4`,
+          A: `C4:1 F4:1 F4:1 F4:1 | A4:1 G4:1 F4:1 G4:1 | A4:1 A4:1 G4:1 F4:1 | F4:1 A4:1 C5:2
+            C5:1 A4:1 G4:1 F4:1 | G4:1 A4:1 G4:2 | F4:1 F4:1 G4:1 A4:1 | F4:2 R:2`,
+          B: `A4:1 A4:1 G4:1 F4:1 | F4:1 A4:1 C5:2 | C5:1 A4:1 G4:1 F4:1 | G4:1 A4:1 G4:2
+            F4:1 F4:1 G4:1 A4:1 | F4:1 A4:1 C5:2 | C5:1 A4:1 G4:1 F4:1 | F4:2 R:2`,
+          coda: `F4:1 F4:1 G4:1 A4:1 | F4:4`
+        }
+      },
+      {
+        id: 'free_frere_jacques', cat: 'free', title: '프레레 자크 (자장가)', subtitle: '프랑스 민요 · Lv.1', bpm: 108,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `C4:2 E4:2 | C4:4`,
+          A: `C4:1 D4:1 E4:1 C4:1 | C4:1 D4:1 E4:1 C4:1 | E4:1 F4:1 G4:2 | E4:1 F4:1 G4:2
+            G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 | G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 | C4:1 G4:1 C4:2 | C4:1 G4:1 C4:2`,
+          B: `E4:1 F4:1 G4:2 | E4:1 F4:1 G4:2 | G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 | C4:1 G4:1 C4:2`,
+          coda: `C4:1 G4:1 C4:2 | C4:4`
+        }
+      },
+      {
+        id: 'free_sakura', cat: 'free', title: '사쿠라 (벚꽃)', subtitle: '일본 민요 · Lv.2', bpm: 84,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `A4:2 C5:2 | A4:4`,
+          A: `A4:2 A4:1 B4:1 | A4:2 A4:1 B4:1 | A4:1 B4:1 C5:2 | B4:2 A4:1 B4:1
+            A4:2 A4:1 B4:1 | A4:2 A4:1 B4:1 | A4:1 B4:1 C5:1 B4:1 | A4:2 R:2`,
+          B: `B4:1 B4:1 A4:1 B4:1 | C5:2 B4:1 A4:1 | A4:1 B4:1 C5:2 | B4:2 A4:1 B4:1
+            A4:2 A4:1 B4:1 | A4:2 A4:1 B4:1 | A4:1 B4:1 A4:2 | A4:2 R:2`,
+          coda: `A4:1 B4:1 A4:2 | A4:4`
+        }
+      },
+      {
+        id: 'free_cucaracha', cat: 'free', title: '라 쿠카라차', subtitle: '멕시코 민요 · Lv.2', bpm: 128,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `C4:1 C4:1 E4:1 E4:1 | C4:4`,
+          A: `C4:1 C4:1 C4:1 C4:1 | E4:1 E4:1 E4:2 | G4:1 G4:1 F4:1 E4:1 | D4:2 C4:2
+            C4:1 C4:1 C4:1 C4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 E4:1 D4:1 | C4:2 R:2`,
+          B: `E4:1 F4:1 G4:1 A4:1 | G4:1 F4:1 E4:2 | D4:1 E4:1 F4:1 G4:1 | E4:2 C4:2
+            E4:1 F4:1 G4:1 A4:1 | G4:1 F4:1 E4:2 | D4:1 D4:1 E4:1 D4:1 | C4:4`,
+          coda: `D4:1 E4:1 D4:1 C4:1 | C4:4`
+        }
+      },
+      {
+        id: 'free_hava_nagila', cat: 'free', title: '하바 나기라', subtitle: '이스라엘 민요 · Lv.2', bpm: 132,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `A4:1 C5:1 A4:1 G4:1 | A4:4`,
+          A: `A4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 A4:0.5 B4:0.5 C5:0.5 | A4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 A4:0.5 B4:0.5 C5:0.5
+            E5:1 D5:1 C5:1 B4:1 | A4:2 G4:2 | A4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 A4:0.5 B4:0.5 C5:0.5 | A4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 A4:0.5 B4:0.5 C5:0.5
+            D5:1 C5:1 B4:1 A4:1 | A4:4`,
+          B: `E5:1 E5:1 E5:1 E5:1 | D5:1 C5:1 B4:2 | C5:1 C5:1 C5:1 C5:1 | B4:1 A4:1 G4:2
+            A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:1 D5:1 | C5:0.5 B4:0.5 A4:0.5 B4:0.5 C5:2 | D5:1 C5:1 B4:1 A4:1 | A4:4`,
+          coda: `A4:1 C5:1 B4:1 A4:1 | A4:4`
+        }
+      },
+      {
+        id: 'free_greensleeves', cat: 'free', title: '그린슬리브스', subtitle: '영국 민요 · Lv.2', bpm: 96, bb: 3,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `A4:1.5 E4:0.5 C5:1 | B4:1.5 G4:0.5 E4:1`,
+          A: `C5:1 D5:1 E5:1 | F5:1.5 E5:0.5 D5:1 | B4:1 G4:1 A4:1 | B4:1.5 C5:0.5 A4:1
+            A4:1 G#4:1 A4:1 | B4:1.5 G#4:0.5 E4:1 | E4:1 D4:1 E4:1 | A4:2 R:1`,
+          B: `C5:1 D5:1 E5:1 | F5:1.5 E5:0.5 D5:1 | B4:1 G4:1 A4:1 | B4:1.5 C5:0.5 A4:1
+            A4:1 G#4:1 A4:1 | B4:1.5 G#4:0.5 E4:1 | E4:1 D4:1 E4:1 | A4:2 R:1`,
+          coda: `A4:1 G#4:1 A4:1 | E4:2 R:1`
+        }
+      },
+      {
+        id: 'free_o_sole_mio', cat: 'free', title: '오 솔레 미오', subtitle: '이탈리아 민요 · Lv.2', bpm: 96,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `G4:2 E4:2 | G4:4`,
+          A: `G4:1 A4:1 G4:1 E4:1 | G4:2 G4:2 | G4:1 A4:1 G4:1 E4:1 | D4:2 C4:2
+            E4:1 F4:1 G4:1 A4:1 | G4:2 E4:2 | D4:1 E4:1 D4:1 C4:1 | C4:2 R:2`,
+          B: `A4:1 B4:1 C5:1 B4:1 | A4:2 G4:2 | E4:1 G4:1 A4:1 G4:1 | E4:2 D4:2
+            E4:1 F4:1 G4:1 A4:1 | G4:2 E4:2 | D4:1 E4:1 D4:1 C4:1 | C4:4`,
+          coda: `E4:1 G4:1 E4:1 C4:1 | C4:4`
+        }
+      },
+      {
+        id: 'free_santa_lucia', cat: 'free', title: '산타 루치아', subtitle: '이탈리아 민요 · Lv.2', bpm: 108, bb: 3,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `C5:2 E5:1 | G5:3`,
+          A: `G4:2 A4:1 | G4:1 E4:1 C4:1 | E4:2 G4:1 | G4:3
+            A4:2 G4:1 | E4:1 D4:1 C4:1 | D4:2 E4:1 | C4:3`,
+          B: `E4:1 G4:1 A4:1 | G4:2 E4:1 | C4:1 D4:1 E4:1 | D4:3
+            E4:1 G4:1 A4:1 | B4:2 A4:1 | G4:1 E4:1 D4:1 | C4:3`,
+          coda: `E4:2 G4:1 | C4:3`
+        }
+      },
+      {
+        id: 'free_nilliliya', cat: 'free', title: '늴리리야', subtitle: '경기 민요 · Lv.2', bpm: 108,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `A4:1 A4:1 A4:1 G4:1 | A4:2 C5:2`,
+          A: `A4:1 A4:1 A4:1 G4:1 | A4:1 C5:1 A4:1 G4:1 | A4:2 G4:2 | E4:1 E4:1 E4:1 E4:1
+            E4:1 G4:1 E4:1 D4:1 | C4:2 D4:2 | D4:1 E4:1 D4:1 C4:1 | A4:2 G4:2`,
+          B: `C5:1 E5:1 C5:1 A4:1 | G4:1 A4:1 G4:2 | A4:1 C5:1 A4:1 G4:1 | E4:2 D4:2
+            E4:1 G4:1 E4:1 D4:1 | C4:1 D4:1 E4:2 | D4:1 E4:1 D4:1 C4:1 | A4:1 G4:3`,
+          coda: `A4:1 A4:1 G4:2 | A4:4`
+        }
+      },
+      // ===== 무료 악보 50곡 · 2) 클래식 피아노 명곡 (28곡) =====
+      {
+        id: 'free_fur_elise', cat: 'free', title: '엘리제를 위하여', subtitle: '베토벤 · Lv.2', bpm: 76, bb: 3,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `A4:1.5 E4:1.5 | A4:3`,
+          A: `E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 | D5:0.5 C5:0.5 A4:2 | C4:0.5 E4:0.5 A4:0.5 B4:1.5 | E4:0.5 G#4:0.5 B4:0.5 C5:1.5`,
+          B: `A4:0.5 C5:0.5 E5:0.5 A5:0.5 E5:0.5 C5:0.5 | A4:0.5 C5:0.5 E5:0.5 A5:0.5 E5:0.5 C5:0.5
+            G#4:0.5 B4:0.5 D5:0.5 E5:0.5 D5:0.5 B4:0.5 | G#4:0.5 B4:0.5 D5:0.5 E5:0.5 D5:0.5 B4:0.5`,
+          coda: `E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 | D5:0.5 C5:0.5 A4:2 | A4:3`
+        }
+      },
+      {
+        id: 'free_turkish_march', cat: 'free', title: '터키 행진곡', subtitle: '모차르트 · Lv.2', bpm: 116,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `A4:0.5 G#4:0.5 A4:0.5 C5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5 | E4:2 A4:2`,
+          A: `A4:0.5 G#4:0.5 A4:0.5 C5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5 | A4:0.5 G#4:0.5 A4:0.5 C5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5
+            E5:1 D5:1 C5:1 B4:1 | A4:1 G#4:1 A4:2 | A4:0.5 G#4:0.5 A4:0.5 C5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5 | E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:2
+            C5:1 E5:1 A5:2 | G5:1 F5:1 E5:1 D5:1`,
+          B: `C#5:1 D5:1 E5:2 | F5:1 E5:1 D5:1 C#5:1 | D5:1 E5:1 F5:1 G5:1 | A5:2 G5:2
+            E5:1 F5:1 G5:2 | F5:1 E5:1 D5:2 | C5:1 B4:1 A4:2 | A4:4`,
+          coda: `E5:1 D5:1 C5:1 B4:1 | A4:4`
+        }
+      },
+      {
+        id: 'free_minuet_g', cat: 'free', title: '미뉴에트 G장조', subtitle: '바흐(페첼) · Lv.2', bpm: 112, bb: 3,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `G4:2 B4:1 | D5:3`,
+          A: `D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 | D5:1 G4:2 | E5:1 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 | G5:1 G5:2
+            G5:0.5 A5:0.5 G5:0.5 F#5:0.5 E5:0.5 F#5:0.5 | G5:1 E5:1 C5:1 | D5:0.5 E5:0.5 F#5:0.5 G5:0.5 A5:0.5 B5:0.5 | C6:2 G5:1`,
+          B: `B5:1 A5:1 G5:1 | F#5:1 E5:1 D5:1 | G5:1 F#5:1 E5:1 | F#5:3
+            G5:1 F#5:1 E5:1 | D5:1 E5:1 F#5:1 | G5:1 D5:1 B4:1 | G4:3`,
+          coda: `G4:2 B4:1 | G4:3`
+        }
+      },
+      {
+        id: 'free_gymnopedie', cat: 'free', title: '짐노페디 1번', subtitle: '사티 · Lv.1', bpm: 66, bb: 3,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `G4:3 | D5:3`,
+          A: `G5:3 | F5:2.5 E5:0.5 | D5:3 | E5:2 F5:1 | G5:3 | F5:2.5 E5:0.5 | D5:2 C5:1 | C5:3`,
+          B: `E5:3 | D5:2 C5:1 | D5:3 | E5:2.5 D5:0.5 | C5:3 | B4:2 C5:1 | G4:3 | G4:3`,
+          coda: `G5:3 | E5:3 | C5:3`
+        }
+      },
+      {
+        id: 'free_salut_damour', cat: 'free', title: '사랑의 인사', subtitle: '엘가 · Lv.2', bpm: 90,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `G4:2 E4:2 | C4:4`,
+          A: `G5:1 F5:1 E5:1 F5:1 | G5:2 D5:2 | E5:1 F5:1 G5:1 C6:1 | B5:2 G5:2
+            G5:1 F5:1 E5:1 F5:1 | G5:2 E5:2 | D5:1 E5:1 F5:1 D5:1 | C5:4`,
+          B: `E5:1 G5:1 C6:1 G5:1 | A5:2 F5:2 | G5:1 E5:1 D5:1 E5:1 | F5:2 D5:2
+            E5:1 F5:1 G5:1 A5:1 | G5:2 E5:2 | D5:1 E5:1 D5:1 C5:1 | C5:4`,
+          coda: `C5:1 E5:1 G5:1 E5:1 | C5:4`
+        }
+      },
+      {
+        id: 'free_traumerei', cat: 'free', title: '트로이메라이', subtitle: '슈만 · Lv.2', bpm: 66,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `F4:2 A4:2 | C5:4`,
+          A: `C5:1.5 A4:0.5 C5:1 F5:1 | E5:1 D5:1 C5:2 | D5:1 C5:1 B4:1 A4:1 | C5:4
+            C5:1.5 A4:0.5 C5:1 F5:1 | E5:1 D5:1 C5:2 | D5:1 E5:1 F5:1 G5:1 | F5:4`,
+          B: `C5:1 B4:1 A4:2 | G4:1 A4:1 B4:2 | C5:1 D5:1 E5:2 | D5:4
+            A4:1 C5:1 F5:2 | E5:1 D5:1 C5:2 | B4:1 C5:1 D5:1 E5:1 | C5:4`,
+          coda: `C5:2 A4:2 | F4:4`
+        }
+      },
+      {
+        id: 'free_nocturne', cat: 'free', title: '녹턴 Op.9-2', subtitle: '쇼팽 · Lv.3', bpm: 72,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `E5:2 G5:2 | G5:4`,
+          A: `G5:2 E5:1 C5:1 | D5:2 C5:1 B4:1 | C5:2 E5:1 G5:1 | A5:2 G5:1 F5:1
+            E5:1.5 D5:0.5 C5:1 B4:1 | A4:2 B4:1 C5:1 | C5:2 B4:1 A4:1 | G4:4`,
+          B: `A4:1 B4:1 C5:1 D5:1 | E5:2 G5:2 | F5:1 E5:1 D5:1 C5:1 | B4:2 A4:2
+            G4:1 A4:1 B4:1 C5:1 | D5:2 E5:2 | D5:1 C5:1 B4:1 A4:1 | G4:4`,
+          coda: `E5:2 G5:1 C5:1 | G4:4`
+        }
+      },
+      {
+        id: 'free_moonlight', cat: 'free', title: '월광 소나타 1악장', subtitle: '베토벤 · Lv.2', bpm: 56,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `E4:2 G#4:2 | C5:4`,
+          A: `C5:2 E5:2 | C5:2 B4:2 | A4:2 C5:2 | E5:2 D5:2
+            C5:2 B4:2 | A4:2 G#4:2 | A4:2 E4:2 | E4:4`,
+          B: `E5:2 D5:2 | C5:2 B4:2 | A4:2 C5:2 | B4:2 G#4:2
+            A4:2 E4:2 | C4:2 E4:2 | G#4:2 B4:2 | A4:4`,
+          coda: `A4:2 E4:2 | A4:4`
+        }
+      },
+      {
+        id: 'free_pathetique', cat: 'free', title: '비창 소나타 2악장', subtitle: '베토벤 · Lv.2', bpm: 66,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `A4:2 E4:2 | A4:4`,
+          A: `C5:1 C5:1 D5:1 C5:1 | B4:2 A4:2 | G4:1 A4:1 B4:1 C5:1 | B4:2 R:2
+            C5:1 C5:1 D5:1 C5:1 | B4:2 A4:2 | G4:1 A4:1 B4:1 G4:1 | A4:4`,
+          B: `E5:1 D5:1 C5:1 B4:1 | C5:2 A4:2 | B4:1 A4:1 G4:1 A4:1 | B4:2 G4:2
+            C5:1 D5:1 E5:1 D5:1 | C5:2 B4:2 | A4:1 B4:1 C5:1 A4:1 | A4:4`,
+          coda: `A4:1 G4:1 E4:1 G4:1 | A4:4`
+        }
+      },
+      {
+        id: 'free_swan_lake', cat: 'free', title: '백조의 호수', subtitle: '차이콥스키 · Lv.2', bpm: 84,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `A4:2 C5:2 | E5:4`,
+          A: `E5:1 E5:1 E5:1 E5:1 | D5:2 C5:2 | B4:1 B4:1 B4:1 B4:1 | A4:2 G#4:2
+            A4:1 B4:1 C5:1 D5:1 | E5:2 E5:2 | D5:1 C5:1 B4:1 A4:1 | A4:4`,
+          B: `C5:2 E5:2 | A5:2 G5:2 | E5:1 D5:1 C5:1 B4:1 | A4:2 B4:2
+            C5:1 D5:1 E5:1 C5:1 | B4:2 A4:2 | G#4:1 A4:1 B4:1 G#4:1 | A4:4`,
+          coda: `A4:2 E4:2 | A4:4`
+        }
+      },
+      {
+        id: 'free_waltz_of_flowers', cat: 'free', title: '꽃의 왈츠', subtitle: '차이콥스키 · Lv.2', bpm: 132, bb: 3,
+        form: 'intro A B A B A B A B A B A B coda',
+        parts: {
+          intro: `D5:2 A4:1 | D5:3`,
+          A: `A5:1 F5:1 D5:1 | D5:1 F5:1 A5:1 | G5:1 E5:1 C5:1 | E5:1 G5:1 E5:1
+            F5:1 D5:1 A4:1 | A4:1 D5:1 F5:1 | E5:1 D5:1 C5:1 | D5:3`,
+          B: `A5:1 B5:1 C6:1 | C6:1 B5:1 A5:1 | G5:1 F5:1 E5:1 | F5:1 G5:1 A5:1
+            C6:1 B5:1 A5:1 | G5:1 F5:1 E5:1 | D5:1 E5:1 F5:1 | D5:3`,
+          coda: `D5:1 F5:1 A5:1 | D5:3`
+        }
+      },
+      {
+        id: 'free_air_g_string', cat: 'free', title: 'G선상의 아리아', subtitle: '바흐 · Lv.2', bpm: 56,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `G4:2 B4:2 | D5:4`,
+          A: `G4:3 B4:1 | D5:2 B4:1 G4:1 | A4:2 B4:2 | C5:4
+            D5:2 E5:1 D5:1 | B4:2 G4:2 | A4:1 B4:1 C5:1 A4:1 | G4:4`,
+          B: `B4:2 D5:1 E5:1 | G5:2 F#5:1 E5:1 | D5:2 B4:1 D5:1 | E5:4
+            D5:1 C5:1 B4:1 A4:1 | B4:2 G4:2 | A4:2 B4:2 | G4:4`,
+          coda: `G4:2 D4:2 | G4:4`
+        }
+      },
+      {
+        id: 'free_ave_maria', cat: 'free', title: '아베 마리아', subtitle: '슈베르트 · Lv.2', bpm: 60,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `G4:2 B4:2 | E5:4`,
+          A: `G4:1 G4:1 A4:1 G4:1 | B4:2 A4:2 | G4:1 G4:1 A4:1 G4:1 | D5:2 B4:2
+            C5:1 C5:1 D5:1 C5:1 | B4:2 A4:2 | G4:1 A4:1 B4:1 G4:1 | A4:4`,
+          B: `A4:1 B4:1 C5:1 B4:1 | D5:2 C5:2 | B4:1 A4:1 G4:1 A4:1 | B4:2 G4:2
+            C5:1 B4:1 A4:1 G4:1 | A4:2 B4:2 | A4:1 G4:1 E4:1 G4:1 | A4:4`,
+          coda: `G4:2 E4:2 | A4:4`
+        }
+      },
+      {
+        id: 'free_hungarian_dance', cat: 'free', title: '헝가리 무곡 5번', subtitle: '브람스 · Lv.3', bpm: 112,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `A4:1 C5:1 E5:1 A5:1 | E5:4`,
+          A: `A4:1 C5:1 E5:1 A5:1 | G5:2 E5:2 | F5:1 E5:1 D5:1 C5:1 | B4:2 A4:2
+            A4:1 B4:1 C5:1 D5:1 | E5:2 F5:1 E5:1 | D5:1 C5:1 B4:1 A4:1 | A4:4`,
+          B: `C5:1 E5:1 A5:1 C6:1 | B5:2 A5:2 | G5:1 A5:1 B5:1 G5:1 | A5:2 E5:2
+            F5:1 E5:1 D5:1 C5:1 | D5:2 E5:2 | C5:1 B4:1 A4:1 B4:1 | A4:4`,
+          coda: `A4:1 B4:1 C5:1 E5:1 | A4:4`
+        }
+      },
+      {
+        id: 'free_brahms_waltz', cat: 'free', title: '왈츠 Op.39-15', subtitle: '브람스 · Lv.2', bpm: 100, bb: 3,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `E5:2 G5:1 | E5:3`,
+          A: `E5:2 F5:1 | G5:2 A5:1 | B5:2 G5:1 | E5:3
+            F5:2 G5:1 | A5:2 F5:1 | E5:1 D5:1 B4:1 | E5:3`,
+          B: `A5:2 G5:1 | F5:2 E5:1 | D5:2 E5:1 | F5:3
+            G5:2 A5:1 | B5:2 A5:1 | G5:1 F5:1 E5:1 | E5:3`,
+          coda: `C5:2 E5:1 | E5:3`
+        }
+      },
+      {
+        id: 'free_polonaise', cat: 'free', title: '폴로네이즈 (군대)', subtitle: '쇼팽 · Lv.3', bpm: 112, bb: 3,
+        form: 'intro A B A B A B A B A B coda',
+        parts: {
+          intro: `B4:1 E5:1 E5:1 | E5:3`,
+          A: `B4:1 E5:1 E5:1 | E5:1 D#5:1 E5:1 | G#5:1 G#5:1 F#5:1 | E5:2 R:1
+            B4:1 E5:1 E5:1 | E5:1 D#5:1 E5:1 | G#5:1 F#5:1 E5:1 | E5:3`,
+          B: `C6:2 B5:1 | A5:2 G#5:1 | F#5:1 G#5:1 A5:1 | E5:3
+            B5:2 A5:1 | G#5:2 F#5:1 | G#5:1 A5:1 B5:1 | E5:3`,
+          coda: `B4:1 E5:1 E5:1 | E5:3`
+        }
+      },
+      {
+        id: 'free_sonatina', cat: 'free', title: '소나티네 Op.36-1', subtitle: '클레멘티 · Lv.2', bpm: 120,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `C4:1 E4:1 G4:1 C5:1 | C5:4`,
+          A: `C5:0.5 E5:0.5 C5:0.5 G4:0.5 C5:0.5 E5:0.5 C5:0.5 G4:0.5 | F5:0.5 D5:0.5 B4:0.5 G4:0.5 F5:0.5 D5:0.5 B4:0.5 G4:0.5
+            C5:0.5 E5:0.5 C5:0.5 G4:0.5 C5:0.5 E5:0.5 C5:0.5 G4:0.5 | F5:1 E5:1 D5:1 C5:1
+            C5:0.5 E5:0.5 C5:0.5 G4:0.5 C5:0.5 E5:0.5 C5:0.5 G4:0.5 | F5:0.5 D5:0.5 B4:0.5 G4:0.5 F5:0.5 D5:0.5 B4:0.5 G4:0.5
+            C5:1 E5:1 G5:1 E5:1 | C5:4`,
+          B: `C5:1 C5:1 A4:1 A4:1 | F4:1 F4:1 A4:2 | C5:1 D5:1 E5:1 F5:1 | E5:2 D5:2
+            C5:1 C5:1 A4:1 A4:1 | F4:1 F4:1 B4:2 | C5:1 E5:1 D5:1 B4:1 | C5:4`,
+          coda: `G4:1 C5:1 E5:1 G5:1 | C5:4`
+        }
+      },
+      {
+        id: 'free_arabesque', cat: 'free', title: '아라베스크', subtitle: '부르크뮐러 · Lv.2', bpm: 104,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `A4:1 C5:1 E5:2 | A4:4`,
+          A: `A4:0.5 C5:0.5 E5:0.5 A5:0.5 G5:1 F5:1 | E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:2
+            A4:0.5 C5:0.5 E5:0.5 A5:0.5 G5:1 F5:1 | E5:2 D5:1 C5:1
+            A4:0.5 C5:0.5 E5:0.5 A5:0.5 B5:1 C6:1 | C6:0.5 B5:0.5 A5:0.5 G5:0.5 F5:2
+            F5:1 E5:1 D5:1 C5:1 | A4:4`,
+          B: `E5:0.5 F5:0.5 G5:0.5 A5:0.5 G5:1 F5:1 | E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:2
+            E5:0.5 F5:0.5 G5:0.5 A5:0.5 B5:1 C6:1 | C6:2 B5:2
+            B5:1 A5:1 G5:1 F5:1 | E5:1 D5:1 C5:1 B4:1 | A4:1 C5:1 E5:1 A5:1 | A4:4`,
+          coda: `C5:1 E5:1 A5:2 | A4:4`
+        }
+      },
+      {
+        id: 'free_la_chevaleresque', cat: 'free', title: '귀부인의 승마', subtitle: '부르크뮐러 · Lv.3', bpm: 132,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `G4:1 C5:1 E5:2 | C5:4`,
+          A: `G4:0.5 C5:0.5 E5:0.5 G5:0.5 C6:1 G5:1 | E5:0.5 G5:0.5 C6:0.5 G5:0.5 E5:1 C5:1
+            D5:0.5 G5:0.5 B5:0.5 G5:0.5 D5:1 B4:1 | C5:0.5 E5:0.5 G5:0.5 E5:0.5 C5:2
+            G4:0.5 C5:0.5 E5:0.5 G5:0.5 C6:1 G5:1 | G5:1 C6:1 B5:1 A5:1
+            G5:1 F5:1 E5:1 D5:1 | C5:4`,
+          B: `E5:0.5 F5:0.5 G5:0.5 A5:0.5 G5:1 E5:1 | D5:0.5 E5:0.5 F5:0.5 G5:0.5 F5:1 D5:1
+            C5:0.5 D5:0.5 E5:0.5 F5:0.5 E5:1 C5:1 | B4:1 A4:1 G4:2
+            C5:1 E5:1 G5:1 C6:1 | B5:1 A5:1 G5:1 F5:1 | E5:1 D5:1 B4:1 G4:1 | C5:4`,
+          coda: `C5:1 E5:1 G5:1 C6:1 | C5:4`
+        }
+      },
+      {
+        id: 'free_happy_farmer', cat: 'free', title: '즐거운 농부', subtitle: '슈만 · Lv.2', bpm: 108,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `C5:2 E5:2 | G5:4`,
+          A: `C5:1 C5:1 D5:1 E5:1 | G5:2 E5:2 | F5:1 E5:1 D5:1 C5:1 | D5:2 C5:2
+            C5:1 C5:1 D5:1 E5:1 | G5:2 E5:2 | F5:1 E5:1 D5:1 B4:1 | C5:4`,
+          B: `E5:1 F5:1 G5:1 E5:1 | F5:2 D5:2 | C5:1 D5:1 E5:1 F5:1 | G5:2 E5:2
+            F5:1 E5:1 D5:1 E5:1 | C5:2 E5:2 | D5:1 C5:1 B4:1 D5:1 | C5:4`,
+          coda: `C5:1 E5:1 G5:2 | C5:4`
+        }
+      },
+      {
+        id: 'free_spring_song', cat: 'free', title: '봄의 노래', subtitle: '멘델스존 · Lv.3', bpm: 100,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `E5:2 B4:2 | E5:4`,
+          A: `E5:1 F#5:1 G#5:2 | A5:2 G#5:1 F#5:1 | E5:1 F#5:1 G#5:1 E5:1 | B4:4
+            E5:1 F#5:1 G#5:2 | A5:2 B5:1 A5:1 | G#5:1 A5:1 G#5:1 F#5:1 | E5:4`,
+          B: `C#5:1 E5:1 A5:2 | G#5:2 E5:2 | F#5:1 A5:1 G#5:1 E5:1 | F#5:2 B4:2
+            E5:1 F#5:1 G#5:1 A5:1 | B5:2 A5:2 | G#5:1 F#5:1 E5:1 B4:1 | E5:4`,
+          coda: `E5:1 G#5:1 B4:1 E5:1 | E5:4`
+        }
+      },
+      {
+        id: 'free_wedding_march', cat: 'free', title: '결혼행진곡', subtitle: '멘델스존 · Lv.2', bpm: 120,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `C5:1 C5:1 C5:1 C5:1 | G4:4`,
+          A: `C5:1 C5:1 C5:1 C5:1 | C5:0.5 D5:0.5 E5:1 C5:2 | D5:0.5 E5:0.5 F5:1 G5:2 | E5:2 C5:2
+            C5:1 C5:1 C5:1 C5:1 | C5:0.5 D5:0.5 E5:1 G5:2 | F5:1 E5:1 D5:1 C5:1 | C5:4`,
+          B: `E5:1 F5:1 G5:1 A5:1 | G5:2 E5:2 | F5:1 G5:1 A5:1 F5:1 | G5:2 E5:2
+            C5:1 D5:1 E5:1 F5:1 | G5:1 A5:1 G5:2 | F5:1 E5:1 D5:1 B4:1 | C5:4`,
+          coda: `G4:1 C5:1 E5:1 G5:1 | C5:4`
+        }
+      },
+      {
+        id: 'free_hallelujah', cat: 'free', title: '할렐루야', subtitle: '헨델 · Lv.2', bpm: 104,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `C5:1 D5:1 E5:1 F5:1 | C5:4`,
+          A: `C5:1 D5:1 E5:1 F5:1 | G5:2 A5:1 G5:1 | F5:1 E5:1 F5:1 G5:1 | C5:4
+            C5:1 D5:1 E5:1 F5:1 | G5:2 A5:1 G5:1 | F5:1 G5:1 A5:1 B5:1 | C6:4`,
+          B: `E5:1 E5:1 E5:1 E5:1 | D5:2 C5:2 | D5:1 D5:1 D5:1 D5:1 | E5:2 D5:2
+            C5:1 D5:1 E5:1 G5:1 | G5:2 E5:2 | D5:1 C5:1 B4:1 D5:1 | C5:4`,
+          coda: `C5:1 E5:1 G5:1 C6:1 | C5:4`
+        }
+      },
+      {
+        id: 'free_largo', cat: 'free', title: '라르고', subtitle: '헨델 · Lv.2', bpm: 60,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `C5:2 E5:2 | G4:4`,
+          A: `E5:2 E5:1 F5:1 | E5:2 D5:2 | C5:2 D5:1 E5:1 | D5:2 B4:2
+            C5:2 D5:1 E5:1 | G5:2 F5:2 | E5:2 D5:2 | C5:4`,
+          B: `A4:2 B4:1 C5:1 | D5:2 E5:2 | F5:2 E5:1 D5:1 | E5:2 C5:2
+            D5:2 E5:1 F5:1 | G5:2 F5:2 | E5:2 D5:2 | C5:4`,
+          coda: `E5:1 D5:1 C5:2 | C5:4`
+        }
+      },
+      {
+        id: 'free_eine_kleine', cat: 'free', title: '아이네 클라이네 나흐트무지크', subtitle: '모차르트 · Lv.2', bpm: 124,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `G4:1 D5:1 D5:1 D5:1 | G4:4`,
+          A: `G4:1 D5:1 D5:1 D5:1 | B4:1 G4:1 G4:2 | A4:1 C5:1 C5:1 C5:1 | B4:1 G4:1 G4:2
+            G4:1 D5:1 D5:1 D5:1 | B4:1 G4:1 G4:2 | A4:1 C5:1 B4:1 A4:1 | G4:4`,
+          B: `D5:1 D5:1 E5:1 F5:1 | G5:2 G5:2 | F5:1 E5:1 D5:1 E5:1 | D5:2 B4:2
+            D5:1 D5:1 E5:1 F5:1 | G5:2 F5:2 | E5:1 D5:1 C5:1 B4:1 | G4:4`,
+          coda: `G4:1 B4:1 D5:1 B4:1 | G4:4`
+        }
+      },
+      {
+        id: 'free_lullaby', cat: 'free', title: '자장가', subtitle: '브람스 · Lv.1', bpm: 84, bb: 3,
+        form: 'intro A B A B A B A B coda',
+        parts: {
+          intro: `E4:2 G4:1 | C5:3`,
+          A: `E4:1 E4:1 G4:1 | E4:1 E4:1 G4:1 | E4:1 G4:1 C5:1 | B4:1.5 A4:1.5
+            A4:1 G4:1 D4:1 | E4:1 G4:1 A4:1 | G4:1 E4:1 D4:1 | C4:1.5 R:1.5`,
+          B: `E4:1 G4:1 C5:1 | C5:1 B4:1 A4:1 | A4:1 G4:1 D4:1 | E4:1 G4:1 A4:1
+            G4:1 E4:1 D4:1 | C4:2 R:1 | E4:1 G4:1 C5:1 | C4:1.5 R:1.5`,
+          coda: `C4:2 R:1 | C4:3`
+        }
+      },
+      {
+        id: 'free_liebestraum', cat: 'free', title: '사랑의 꿈', subtitle: '리스트 · Lv.3', bpm: 72,
+        form: 'intro A B A B coda',
+        parts: {
+          intro: `C5:2 E5:2 | G5:4`,
+          A: `C5:2 E5:1 G5:1 | E5:2 C5:2 | D5:2 F5:1 A5:1 | G5:4
+            C6:2 B5:1 G5:1 | A5:2 E5:2 | D5:1 E5:1 F5:1 G5:1 | C5:4`,
+          B: `E5:1 F5:1 G5:1 A5:1 | B5:2 A5:2 | G5:1 F5:1 E5:1 C5:1 | D5:4
+            C5:1 D5:1 E5:1 G5:1 | A5:2 G5:2 | F5:1 E5:1 D5:1 B4:1 | C5:4`,
+          coda: `C5:2 G4:2 | C5:4`
+        }
+      },
+      {
+        id: 'free_serenade', cat: 'free', title: '세레나데', subtitle: '슈베르트 · Lv.2', bpm: 72, bb: 3,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `G4:2 B4:1 | E5:3`,
+          A: `G4:1.5 A4:0.5 B4:1 | G4:2 E4:1 | D4:1.5 E4:0.5 F4:1 | E4:3
+            G4:1.5 A4:0.5 B4:1 | C5:2 B4:1 | A4:1.5 B4:0.5 A4:1 | A4:3`,
+          B: `C5:1.5 B4:0.5 A4:1 | G4:2 E4:1 | F4:1 E4:1 D4:1 | D4:3
+            E4:1.5 F4:0.5 G4:1 | A4:2 B4:1 | A4:1 G4:1 E4:1 | E4:3`,
+          coda: `A4:2 G4:1 | G4:3`
+        }
+      },
+      // ===== 무료 악보 50곡 · 3) 학습·연습곡 (3곡) =====
+      {
+        id: 'free_czerny100_1', cat: 'free', title: '체르니 100번 연습곡 1번', subtitle: '체르니 · Lv.2', bpm: 100,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `C4:0.5 E4:0.5 G4:0.5 E4:0.5 C4:2`,
+          A: `C4:0.5 E4:0.5 G4:0.5 E4:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 | D4:0.5 F4:0.5 A4:0.5 F4:0.5 D4:0.5 F4:0.5 A4:0.5 F4:0.5
+            E4:0.5 G4:0.5 C5:0.5 G4:0.5 E4:0.5 G4:0.5 C5:0.5 G4:0.5 | G4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:2
+            C4:0.5 E4:0.5 G4:0.5 E4:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 | D4:0.5 F4:0.5 A4:0.5 F4:0.5 D4:0.5 F4:0.5 A4:0.5 F4:0.5
+            E4:0.5 G4:0.5 C5:0.5 G4:0.5 E4:0.5 G4:0.5 C5:0.5 G4:0.5 | C5:4`,
+          B: `G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:0.5 F5:0.5 G5:0.5 | G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.5
+            A4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:0.5 F5:0.5 G5:0.5 A5:0.5 | G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:2
+            C4:0.5 E4:0.5 G4:0.5 E4:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 | D4:0.5 F4:0.5 A4:0.5 F4:0.5 D4:0.5 F4:0.5 A4:0.5 F4:0.5
+            E4:0.5 G4:0.5 C5:0.5 G4:0.5 E4:2 | C4:4`,
+          coda: `C4:0.5 E4:0.5 G4:0.5 C5:0.5 C5:2 | C4:4`
+        }
+      },
+      {
+        id: 'free_hanon1', cat: 'free', title: '하농 1번', subtitle: '하농 · Lv.2', bpm: 92,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `C4:1 E4:1 F4:1 G4:1 | C4:4`,
+          A: `C4:0.5 E4:0.5 F4:0.5 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:0.5 | D4:0.5 F4:0.5 G4:0.5 A4:0.5 B4:0.5 A4:0.5 G4:0.5 F4:0.5
+            E4:0.5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.5 | F4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5
+            G4:0.5 B4:0.5 C5:0.5 D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 | A4:0.5 C5:0.5 D5:0.5 E5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:0.5
+            B4:0.5 D5:0.5 E5:0.5 F5:0.5 G5:0.5 F5:0.5 E5:0.5 D5:0.5 | C5:4`,
+          B: `G5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:0.5 E5:0.5 F5:0.5 | E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:0.5
+            C5:0.5 B4:0.5 A4:0.5 G4:0.5 F4:0.5 G4:0.5 A4:0.5 B4:0.5 | A4:0.5 G4:0.5 F4:0.5 E4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:0.5
+            E4:0.5 F4:0.5 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:0.5 D4:0.5 | C4:0.5 D4:0.5 E4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:0.5 B3:0.5
+            C4:0.5 E4:0.5 G4:0.5 C5:0.5 E4:2 | C4:4`,
+          coda: `C4:1 E4:1 G4:1 C5:1 | C4:4`
+        }
+      },
+      {
+        id: 'free_scale_do_re_mi', cat: 'free', title: '도레미 음계 연습', subtitle: '음계·아르페지오 · Lv.1', bpm: 96,
+        form: 'intro A B A B A B coda',
+        parts: {
+          intro: `C4:1 D4:1 E4:1 F4:1 | G4:4`,
+          A: `C4:1 D4:1 E4:1 F4:1 | G4:1 A4:1 B4:1 C5:1 | D5:1 C5:1 B4:1 A4:1 | G4:1 F4:1 E4:1 D4:1
+            C4:1 E4:1 G4:1 C5:1 | E5:1 D5:1 C5:1 G4:1 | A4:1 C5:1 E5:1 A5:1 | C5:4`,
+          B: `E4:1 F4:1 G4:1 A4:1 | B4:1 C5:1 D5:1 E5:1 | F5:1 E5:1 D5:1 C5:1 | B4:1 A4:1 G4:1 F4:1
+            E4:1 G4:1 B4:1 E5:1 | D5:1 B4:1 G4:1 E4:1 | F4:1 A4:1 C5:1 F5:1 | E5:4`,
+          coda: `C4:1 E4:1 G4:1 C5:1 | C5:4`
+        }
+      },
+      // ===== 50곡 끝 =====
     ];
 
     // ---------- Audio Engine (그랜드피아노 + 스트링 + 첼로/베이스 + 리버브) ----------
@@ -2827,15 +3460,48 @@
       requestAnimationFrame(loop);
     }
 
+    const CAT_LABEL = { free: '무료 악보', kpop: '최신 가요', orch: '오케스트라', xmas: '크리스마스' };
+
+    function syncCategoryTabs() {
+      document.getElementById('catTabs').querySelectorAll('.cat-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.cat === currentCategory);
+      });
+    }
+
     function renderSongList() {
       const list = document.getElementById('songList');
       list.innerHTML = '';
-      SONGS.filter(s => s.cat === currentCategory).forEach((s, idx) => {
+      const q = (document.getElementById('songSearch').value || '').trim().toLowerCase();
+      const pool = q
+        ? SONGS.filter(s => (s.title + ' ' + s.subtitle).toLowerCase().indexOf(q) >= 0)
+        : SONGS.filter(s => s.cat === currentCategory);
+      const countEl = document.getElementById('songCount');
+      if (countEl) {
+        countEl.textContent = q
+          ? `‘${q}’ 검색 결과 ${pool.length}곡 · 전체 ${SONGS.length}곡`
+          : `${CAT_LABEL[currentCategory] || ''} ${pool.length}곡 · 전체 ${SONGS.length}곡`;
+      }
+      if (!pool.length) {
+        const empty = document.createElement('div');
+        empty.className = 'song-empty';
+        empty.textContent = '해당하는 곡이 없어요. 다른 낱말로 찾아보세요.';
+        list.appendChild(empty);
+        return;
+      }
+      pool.forEach((s, idx) => {
         const st = songStats(s);
         const btn = document.createElement('button');
         btn.className = 'song-card' + (s.id === currentSong.id ? ' selected' : '');
-        btn.innerHTML = `<div><div class="song-name">${idx + 1}. ${s.title}</div><div class="song-meta">${s.subtitle} · ${s.bpm} BPM · ${st.bars}마디 · 약 ${fmtDur(st.dur)}</div></div><div class="song-best">${s.id === currentSong.id ? '선택됨' : '선택'}</div>`;
-        btn.onclick = () => { currentSong = s; resetRun(false); renderSongList(); updateTitleBar(); };
+        const chip = q ? `<span class="song-cat-chip">${CAT_LABEL[s.cat] || s.cat}</span>` : '';
+        btn.innerHTML = `<div><div class="song-name">${idx + 1}. ${s.title}${chip}</div><div class="song-meta">${s.subtitle} · ${s.bpm} BPM · ${st.bars}마디 · 약 ${fmtDur(st.dur)}</div></div><div class="song-best">${s.id === currentSong.id ? '선택됨' : '선택'}</div>`;
+        btn.onclick = () => {
+          currentSong = s;
+          currentCategory = s.cat;
+          syncCategoryTabs();
+          resetRun(false);
+          renderSongList();
+          updateTitleBar();
+        };
         list.appendChild(btn);
       });
     }
@@ -2879,12 +3545,19 @@
 
     document.getElementById('catTabs').querySelectorAll('.cat-tab').forEach(btn => {
       btn.onclick = () => {
-        document.getElementById('catTabs').querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
         currentCategory = btn.dataset.cat;
+        const searchEl = document.getElementById('songSearch');
+        if (searchEl) searchEl.value = '';
+        syncCategoryTabs();
         renderSongList();
       };
     });
+
+    const songSearchEl = document.getElementById('songSearch');
+    if (songSearchEl) {
+      songSearchEl.addEventListener('input', renderSongList);
+      songSearchEl.addEventListener('search', renderSongList);
+    }
 
     document.getElementById('modeGrid').querySelectorAll('.mode-card').forEach(btn => {
       btn.onclick = () => {
