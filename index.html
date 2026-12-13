@@ -512,6 +512,8 @@
   </div>
 
   <script>
+    window.__errs = [];
+    window.addEventListener('error', function (e) { window.__errs.push((e.message || '') + ' @' + e.lineno + ':' + e.colno); });
     // ---------- 건반 (3옥타브: C3 ~ C6, 흰건반 22 + 검은건반 15 = 37키) ----------
     const PC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
     const PC_KO = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'];
