@@ -399,6 +399,105 @@
       background: var(--bg-soft); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit;
     }
 
+    /* ---------- NoteTurn 악보 모드 ---------- */
+    .view-toggle {
+      display: flex; align-items: center; gap: 2px; padding: 2px;
+      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .view-toggle button {
+      appearance: none; border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 11px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .view-toggle button.active {
+      background: linear-gradient(135deg, #2563eb, #60a5fa);
+      color: #ffffff; font-weight: 800;
+    }
+
+    .score-view {
+      display: none; position: relative; flex: 1 1 auto; min-height: 150px;
+      background: #dde4ee; overflow: hidden;
+    }
+    body.score-mode .score-view { display: block; }
+    body.score-mode .staff-strip,
+    body.score-mode .stage-wrap { display: none; }
+
+    .score-scroll {
+      position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; padding: 46px 0 70px;
+    }
+    .score-paper {
+      width: calc(100% - 14px); max-width: 1120px; margin: 0 auto;
+      background: #ffffff; border-radius: 8px;
+      box-shadow: 0 6px 26px rgba(15, 23, 42, 0.22);
+      padding: 6px 2px 30px;
+    }
+    .score-system { position: relative; }
+    .score-svg { display: block; width: 100%; height: auto; }
+    .score-svg .staff-line { stroke: #3f4a5e; stroke-width: 1.6; }
+    .score-svg .staff-brace { fill: none; stroke: #1f2937; stroke-width: 3.2; stroke-linecap: round; }
+    .score-svg .bar-line { stroke: #2b3448; stroke-width: 1.8; }
+    .score-svg .bar-line.end { stroke-width: 3.6; }
+    .score-svg .clef { fill: #111827; font-family: "Apple Symbols", "Noto Music", "Segoe UI Symbol", serif; }
+    .score-svg .bar-num { fill: #8a94a6; font-size: 13px; font-weight: 700; font-family: -apple-system, 'Noto Sans KR', sans-serif; }
+    .score-svg .note { color: #1c2434; }
+    .score-svg .note.hit { color: #2563eb; }
+    .score-svg .note.wrong { color: #ef4444; }
+    .score-svg .note-head { fill: currentColor; }
+    .score-svg .note.hollow .note-head { fill: #ffffff; stroke: currentColor; stroke-width: 3; }
+    .score-svg .note.current .note-head { stroke: #2563eb; stroke-width: 3; }
+    .score-svg .note-stem { stroke: currentColor; stroke-width: 2.4; }
+    .score-svg .note-flag { fill: currentColor; }
+    .score-svg .note-ledger { stroke: #2b3448; stroke-width: 1.8; }
+    .score-svg .note.hit .note-ledger { stroke: #2563eb; }
+    .score-svg .note.wrong .note-ledger { stroke: #ef4444; }
+    .score-svg .note-acc { fill: currentColor; font-weight: 700; font-family: serif; }
+    .score-svg .note-dot { fill: currentColor; }
+    .score-svg .note-glow { opacity: 0; transition: opacity 0.18s; pointer-events: none; }
+    .score-svg .note.wrong .note-glow { opacity: 1; }
+    .score-svg .score-playhead {
+      transition: opacity 0.12s; pointer-events: none;
+      filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.55));
+    }
+    .score-svg .score-playhead line { stroke: #2563eb; stroke-width: 2.8; stroke-linecap: round; }
+    .score-svg .score-playhead circle { fill: #2563eb; }
+
+    .score-next {
+      position: absolute; top: 10px; left: 10px; z-index: 4;
+      background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(37, 99, 235, 0.3);
+      color: #1d3f8f; border-radius: 999px; padding: 4px 12px;
+      font-size: 12px; font-weight: 800; pointer-events: none;
+      max-width: 56%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    }
+    .score-badges {
+      position: absolute; top: 10px; right: 10px; z-index: 4;
+      display: flex; align-items: center; gap: 6px; pointer-events: none;
+    }
+    .acc-badge {
+      display: flex; align-items: center; gap: 5px;
+      background: #2563eb; color: #ffffff; border-radius: 999px;
+      padding: 4px 11px 4px 9px; font-size: 13px; font-weight: 800;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+      font-variant-numeric: tabular-nums;
+    }
+    .acc-badge i { width: 8px; height: 8px; border-radius: 50%; background: #86efac; display: inline-block; }
+    .wrong-badge {
+      display: flex; align-items: center; gap: 4px;
+      background: #ef4444; color: #ffffff; border-radius: 999px;
+      padding: 4px 10px; font-size: 13px; font-weight: 800;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.35);
+      font-variant-numeric: tabular-nums;
+    }
+    .acc-badge.bump, .wrong-badge.bump { animation: statBump 0.32s ease; }
+    .score-wrong-flash {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 2;
+      background: radial-gradient(ellipse at 50% 108%, rgba(239, 68, 68, 0.55), rgba(239, 68, 68, 0) 60%);
+    }
+    .score-wrong-flash.on { animation: scoreWrongPulse 0.7s ease-out; }
+    @keyframes scoreWrongPulse { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+
     @media (max-width: 540px) {
       .mode-grid { grid-template-columns: 1fr; }
       .staff-strip { height: 108px; }
@@ -406,10 +505,22 @@
       .key-sub { display: none; }
       .key-label { font-size: 8px; }
       .hand-badge { font-size: 9px; gap: 5px; }
+      .score-scroll { padding: 42px 0 56px; }
+      .score-next { font-size: 10.5px; padding: 3px 9px; max-width: 52%; }
+      .acc-badge, .wrong-badge { font-size: 11.5px; padding: 3px 8px; }
     }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="wrongGlow">
+        <stop offset="0%" stop-color="rgba(239,68,68,0.45)" />
+        <stop offset="55%" stop-color="rgba(239,68,68,0.22)" />
+        <stop offset="100%" stop-color="rgba(239,68,68,0)" />
+      </radialGradient>
+    </defs>
+  </svg>
   <div class="app">
     <header class="topbar">
       <div class="brand">
@@ -443,6 +554,10 @@
       <button class="pill-btn primary" id="btnPlayPause">▶ 시작하기</button>
       <button class="pill-btn" id="btnRestart">↺ 처음부터</button>
       <button class="pill-btn" id="btnSongPicker">🎵 80곡 고르기</button>
+      <div class="view-toggle" id="viewToggle">
+        <button data-view="fall" class="active">🎹 리듬 낙하</button>
+        <button data-view="score">📖 NoteTurn 악보</button>
+      </div>
       <div class="hand-toggle" id="handToggle">
         <button data-hand="both" class="active">양손</button>
         <button data-hand="right">오른손</button>
@@ -482,6 +597,19 @@
       <div class="cheer-layer" id="cheerLayer"></div>
       <div class="judge-banner" id="judgeBanner">PERFECT!</div>
       <div class="wait-hint" id="waitHint">반짝이는 음을 실제 피아노(또는 아래 건반)로 쳐 보세요!</div>
+    </div>
+
+    <!-- NoteTurn 악보 모드 뷰어 -->
+    <div class="score-view" id="scoreView">
+      <div class="score-scroll" id="scoreScroll">
+        <div class="score-paper" id="scorePaper"></div>
+      </div>
+      <div class="score-wrong-flash" id="scoreWrongFlash"></div>
+      <div class="score-next" id="scoreNextHint">칠 음: -</div>
+      <div class="score-badges">
+        <span class="acc-badge" id="scoreAccBadge"><i></i><span id="scoreAccText">100%</span></span>
+        <span class="wrong-badge" id="scoreWrongBadge">✕ <span id="scoreWrongCount">0</span></span>
+      </div>
     </div>
 
     <div class="keyboard-wrap" id="keyboardWrap">
@@ -2700,7 +2828,15 @@
       clearHints();
       document.getElementById('waitHint').classList.remove('show');
       document.getElementById('btnPlayPause').textContent = playing ? '⏸ 일시정지' : '▶ 시작하기';
-      if (autoStart) setTimeout(() => showCheer(pickPhrase(CHEERS.start)), 240);
+      if (viewMode === 'score') {
+        playing = false;
+        renderScore();
+        rebuildScoreGroups();
+        resetScoreRun();
+        document.getElementById('btnPlayPause').textContent = '▶ 자동 데모';
+      } else if (autoStart) {
+        setTimeout(() => showCheer(pickPhrase(CHEERS.start)), 240);
+      }
     }
 
     function clearHints() { Object.keys(keyEls).forEach(m => keyEls[m].classList.remove('hint')); }
@@ -2865,6 +3001,10 @@
     function handleNoteInput(midi, withAudioOut) {
       if (withAudioOut) playNoteSound(midi, 0.6, 0.42, panForMidi(midi));
       touchBurst(midi);
+      if (viewMode === 'score') {
+        if (!scoreDemo) handleScoreInput(midi, !withAudioOut);
+        return;
+      }
       if (!playing || mode === 'watch') return;
       const isMic = !withAudioOut;
       const playedHand = handOf(midi);
@@ -3382,10 +3522,439 @@
       ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
 
+    // ---------- NoteTurn 악보 모드 (대보표 뷰어 · 파란 커서 · 자동 넘김 · 정확도 뱃지) ----------
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const VIEW_KEY = 'pianoViewMode';
+    const SCORE_W = 1000, SCORE_H = 250, BARS_PER_SYS = 4;
+    const SCORE_G = 13, SCORE_YTOP = 64;
+    const SCORE_X0 = 118, SCORE_X1 = 978;
+    let viewMode = 'fall';
+    let scoreSystems = [];
+    let scoreGroups = [];
+    let scoreIndex = 0;
+    let scoreRight = 0;
+    let scoreWrong = 0;
+    let scoreScrollSystem = -1;
+    let scoreDemo = false;
+    let scoreDemoTime = 0;
+    let scoreDemoIndex = 0;
+    let scoreDemoBase = 0;
+    let scoreDemoEndTimer = null;
+    let lastScoreWrongMidi = null;
+    let lastScoreWrongAt = 0;
+
+    function scoreGeo() {
+      const G = SCORE_G;
+      const yTop = SCORE_YTOP;
+      const yE4 = yTop + 4 * G;
+      const yBassTop = yE4 + 2.8 * G;
+      const yG2 = yBassTop + 4 * G;
+      return {
+        G, yTop, yE4, yBassTop, yG2,
+        yTreble: (step) => yE4 - (step - 2) * G / 2,
+        yBass: (p) => yG2 - (p - 18) * G / 2
+      };
+    }
+
+    function svgNode(tag, attrs, parent) {
+      const el = document.createElementNS(SVG_NS, tag);
+      if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+
+    function renderScore() {
+      const paper = document.getElementById('scorePaper');
+      if (!paper) return;
+      paper.innerHTML = '';
+      scoreSystems = [];
+      timeline.forEach(n => { n._sEl = null; });
+      if (!timeline.length) return;
+      const geo = scoreGeo();
+      const G = geo.G;
+      const bb = songBeatsPerBar(currentSong);
+      const spb = 60 / currentSong.bpm;
+      const totalBars = Math.max(1, Math.ceil(songTotalBeats / bb));
+      const sysCount = Math.ceil(totalBars / BARS_PER_SYS);
+      const barW = (SCORE_X1 - SCORE_X0) / BARS_PER_SYS;
+
+      const bySys = Array.from({ length: sysCount }, () => []);
+      timeline.forEach(n => {
+        const beat = n.time / spb;
+        let bar = Math.floor(beat / bb + 1e-6);
+        if (bar < 0) bar = 0;
+        if (bar >= totalBars) bar = totalBars - 1;
+        const sys = Math.floor(bar / BARS_PER_SYS);
+        const beatInBar = Math.max(0, Math.min(bb, beat - bar * bb));
+        const x = SCORE_X0 + (bar - sys * BARS_PER_SYS) * barW + 18 + (beatInBar / bb) * (barW - 28);
+        n._sys = sys; n._x = x;
+        bySys[sys].push(n);
+      });
+
+      for (let s = 0; s < sysCount; s++) {
+        const sec = document.createElement('section');
+        sec.className = 'score-system';
+        sec.dataset.sys = String(s);
+        const svg = svgNode('svg', { viewBox: `0 0 ${SCORE_W} ${SCORE_H}`, width: SCORE_W, height: SCORE_H, class: 'score-svg', preserveAspectRatio: 'xMidYMid meet' }, sec);
+
+        // 오선 (높은음자리표 · 낮은음자리표)
+        for (let st = 2; st <= 10; st += 2) svgNode('line', { class: 'staff-line', x1: 54, x2: SCORE_X1, y1: geo.yTreble(st), y2: geo.yTreble(st) }, svg);
+        for (let p = 18; p <= 26; p += 2) svgNode('line', { class: 'staff-line', x1: 54, x2: SCORE_X1, y1: geo.yBass(p), y2: geo.yBass(p) }, svg);
+
+        // 큰보표 괄호
+        const mid = (geo.yTop + geo.yG2) / 2;
+        svgNode('path', { class: 'staff-brace', d: `M 52 ${geo.yTop} C 40 ${geo.yTop + 14}, 40 ${geo.yTop + 44}, 50 ${mid} C 40 ${geo.yG2 - 44}, 40 ${geo.yG2 - 14}, 52 ${geo.yG2}` }, svg);
+
+        // 음자리표
+        const clefT = svgNode('text', { class: 'clef', x: 62, y: geo.yE4 + G * 0.95, 'font-size': Math.round(G * 4.6) }, svg);
+        clefT.textContent = '𝄞';
+        const clefB = svgNode('text', { class: 'clef', x: 66, y: geo.yG2 - G * 0.55, 'font-size': Math.round(G * 4.6) }, svg);
+        clefB.textContent = '𝄢';
+
+        // 마디선 · 마디 번호
+        const barStart = s * BARS_PER_SYS;
+        const barsInSys = Math.min(BARS_PER_SYS, totalBars - barStart);
+        for (let k = 0; k < barsInSys; k++) {
+          const num = svgNode('text', { class: 'bar-num', x: SCORE_X0 + k * barW + 4, y: geo.yTop - 12 }, svg);
+          num.textContent = String(barStart + k + 1);
+        }
+        for (let k = 1; k <= barsInSys; k++) {
+          const bx = SCORE_X0 + k * barW;
+          const isEnd = (s === sysCount - 1 && k === barsInSys);
+          svgNode('line', { class: 'bar-line' + (isEnd ? ' end' : ''), x1: bx, x2: bx, y1: geo.yTop, y2: geo.yG2 }, svg);
+        }
+
+        // 음표
+        for (const n of bySys[s]) {
+          const k = MIDI_TO_KEY[n.midi];
+          if (!k) continue;
+          const lh = n.hand === 'L';
+          const x = n._x;
+          const y = lh ? geo.yBass(k.p) : geo.yTreble(k.step);
+          n._y = y;
+          const beats = n.dur / spb;
+          const whole = beats >= 3.4;
+          const hollow = beats >= 1.75;
+          const gEl = svgNode('g', { class: 'note ' + (lh ? 'lh' : 'rh') + (hollow || whole ? ' hollow' : ''), 'data-midi': String(n.midi), 'data-hand': n.hand }, svg);
+          n._sEl = gEl;
+
+          // 틀린 음 빨간 글로우
+          svgNode('circle', { class: 'note-glow', cx: x, cy: y, r: 27, fill: 'url(#wrongGlow)' }, gEl);
+
+          // 덧줄
+          if (!lh) {
+            let steps = [];
+            if (k.step <= 0) steps = [0];
+            else if (k.step >= 12) steps = k.step >= 14 ? [12, 14] : [12];
+            steps.forEach(st => svgNode('line', { class: 'note-ledger', x1: x - G * 1.05, x2: x + G * 1.05, y1: geo.yTreble(st), y2: geo.yTreble(st) }, gEl));
+          } else if (k.p < 18) {
+            for (let p = 16; p >= k.p - 1; p -= 2) svgNode('line', { class: 'note-ledger', x1: x - G * 1.05, x2: x + G * 1.05, y1: geo.yBass(p), y2: geo.yBass(p) }, gEl);
+          }
+
+          // 반음 표시
+          if (k.black) {
+            const acc = svgNode('text', { class: 'note-acc', x: x - G * 2.05, y: y + G * 0.55, 'font-size': Math.round(G * 1.9) }, gEl);
+            acc.textContent = '♯';
+          }
+
+          // 음표 머리
+          svgNode('ellipse', { class: 'note-head', cx: x, cy: y, rx: G * 0.74, ry: G * 0.54, transform: `rotate(-20 ${x} ${y})` }, gEl);
+
+          // 기둥 · 꼬리
+          const stemDown = lh ? (k.p % 7) >= 4 : k.step >= 6;
+          if (!whole) {
+            const sx = x + (stemDown ? -1 : 1) * G * 0.68;
+            const sy = y + (stemDown ? 1 : -1) * G * 3.3;
+            svgNode('line', { class: 'note-stem', x1: sx, y1: y, x2: sx, y2: sy }, gEl);
+            const flags = beats <= 0.3 ? 2 : (beats <= 0.72 ? 1 : 0);
+            const dy = stemDown ? -1 : 1;
+            for (let f = 0; f < flags; f++) {
+              const fy = sy + (stemDown ? -1 : 1) * f * G * 1.35;
+              const d = `M ${sx} ${fy} q ${G * 1.25} ${dy * G * 0.55} ${G * 1.05} ${dy * G * 2.0} q ${G * 0.15} ${-dy * G * 1.25} ${-G * 1.05} ${-dy * G * 1.75} z`;
+              svgNode('path', { class: 'note-flag', d }, gEl);
+            }
+          }
+
+          // 점음표
+          const dotted = [0.75, 1.5, 3, 6].some(v => Math.abs(beats - v) < 0.06);
+          if (dotted) svgNode('circle', { class: 'note-dot', cx: x + G * 1.45, cy: y, r: 2.4 }, gEl);
+        }
+
+        // 파란 세로 커서(플레이헤드) — 원 핸들 + 세로 선
+        const ph = svgNode('g', { class: 'score-playhead', opacity: 0 }, svg);
+        const phLine = svgNode('line', { x1: 0, y1: geo.yTop - 12, x2: 0, y2: geo.yG2 + 18 }, ph);
+        const phKnob = svgNode('circle', { cx: 0, cy: geo.yTop - 22, r: 7.5 }, ph);
+
+        scoreSystems.push({ el: sec, svg, ph, phLine, phKnob });
+        paper.appendChild(sec);
+      }
+      refreshScoreHandVisibility();
+    }
+
+    function refreshScoreHandVisibility() {
+      timeline.forEach(n => { if (n._sEl) n._sEl.style.display = handEnabled(n.hand) ? '' : 'none'; });
+    }
+
+    function rebuildScoreGroups() {
+      scoreGroups = [];
+      let cur = null;
+      for (const n of timeline) {
+        if (!handEnabled(n.hand)) continue;
+        if (cur && Math.abs(n.time - cur.time) < 0.06) cur.notes.push(n);
+        else { cur = { time: n.time, notes: [n] }; scoreGroups.push(cur); }
+      }
+      refreshScoreHandVisibility();
+    }
+
+    function refreshScoreNoteClass(n) {
+      const el = n._sEl;
+      if (!el) return;
+      const grp = scoreGroups[scoreIndex];
+      const isCurrent = !!(grp && !n._sHit && grp.notes.indexOf(n) >= 0);
+      el.classList.toggle('hit', !!n._sHit);
+      el.classList.toggle('wrong', !!n._sWrong && !n._sHit);
+      el.classList.toggle('current', isCurrent);
+    }
+
+    function updateScoreBadges(bump) {
+      const total = scoreRight + scoreWrong;
+      const acc = total === 0 ? 100 : Math.round((scoreRight / total) * 100);
+      const accEl = document.getElementById('scoreAccText');
+      const wrEl = document.getElementById('scoreWrongCount');
+      if (accEl) accEl.textContent = acc + '%';
+      if (wrEl) wrEl.textContent = String(scoreWrong);
+      if (viewMode === 'score') {
+        score = scoreRight * 100;
+        hits = scoreRight; judgedCount = scoreRight + scoreWrong;
+        updateHud();
+      }
+      if (bump) {
+        ['scoreAccBadge', 'scoreWrongBadge'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.remove('bump');
+          void el.offsetWidth;
+          el.classList.add('bump');
+        });
+      }
+    }
+
+    function setScoreNextText(text) {
+      const el = document.getElementById('scoreNextHint');
+      if (el) el.textContent = text;
+    }
+
+    function updateScoreNextHint() {
+      const grp = scoreGroups[scoreIndex];
+      if (!grp) { setScoreNextText('🎉 완주!'); return; }
+      const remain = grp.notes.filter(n => !n._sHit);
+      const list = remain.length ? remain : grp.notes;
+      const parts = list.map(n => {
+        const k = MIDI_TO_KEY[n.midi];
+        if (!k) return '';
+        return `${n.hand === 'L' ? '왼' : '오'} ${k.name}(${k.ko})`;
+      }).filter(Boolean);
+      setScoreNextText('칠 음: ' + parts.join(' · '));
+    }
+
+    function updateScoreProgress(t) {
+      const bb = songBeatsPerBar(currentSong);
+      const spb = 60 / currentSong.bpm;
+      const totalBars = Math.max(1, Math.ceil(songTotalBeats / bb));
+      const total = songEnd > 0 ? songEnd : songTotalBeats * spb;
+      const cur = Math.max(0, Math.min(total, t > 0 ? t : 0));
+      const bar = Math.max(1, Math.min(totalBars, Math.floor(cur / (bb * spb)) + 1));
+      const pct = total > 0 ? Math.min(100, (cur / total) * 100) : 0;
+      const text = `마디 ${bar} / ${totalBars} · ${fmtDur(cur)} / ${fmtDur(total)}`;
+      if (text !== lastProgressText) {
+        lastProgressText = text;
+        document.getElementById('progressText').textContent = text;
+      }
+      if (Math.abs(pct - lastProgressPct) > 0.2 || pct === 0) {
+        lastProgressPct = pct;
+        document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+      }
+    }
+
+    function centerScoreSystem(i, instant = false) {
+      const sc = document.getElementById('scoreScroll');
+      const sys = scoreSystems[i];
+      if (!sc || !sys) return;
+      const sr = sc.getBoundingClientRect();
+      const er = sys.el.getBoundingClientRect();
+      if (!er.height) return;
+      const top = sc.scrollTop + (er.top - sr.top) - Math.max(0, (sc.clientHeight - er.height) / 2);
+      const target = Math.max(0, top);
+      try { sc.scrollTo({ top: target, behavior: instant ? 'auto' : 'smooth' }); }
+      catch (e) { sc.scrollTop = target; }
+    }
+
+    function setCurrentScoreGroup(instant) {
+      const grp = scoreGroups[scoreIndex];
+      if (!grp) {
+        scoreSystems.forEach(s => s.ph.setAttribute('opacity', '0'));
+        return;
+      }
+      grp.notes.forEach(n => { if (n._sEl && !n._sHit) n._sEl.classList.add('current'); });
+      const n0 = grp.notes.find(n => n._sEl) || grp.notes[0];
+      if (!n0) return;
+      scoreSystems.forEach((s, i) => s.ph.setAttribute('opacity', i === n0._sys ? '1' : '0'));
+      const sys = scoreSystems[n0._sys];
+      if (!sys) return;
+      sys.phLine.setAttribute('x1', n0._x);
+      sys.phLine.setAttribute('x2', n0._x);
+      sys.phKnob.setAttribute('cx', n0._x);
+      if (scoreScrollSystem !== n0._sys) {
+        scoreScrollSystem = n0._sys;
+        centerScoreSystem(n0._sys, !!instant);
+      }
+      updateScoreProgress(grp.time);
+    }
+
+    function resetScoreRun() {
+      clearTimeout(scoreDemoEndTimer);
+      scoreDemo = false; scoreDemoTime = 0; scoreDemoIndex = 0; scoreDemoBase = 0;
+      scoreIndex = 0; scoreRight = 0; scoreWrong = 0;
+      lastScoreWrongMidi = null; lastScoreWrongAt = 0;
+      timeline.forEach(n => { n._sHit = false; n._sWrong = false; if (n._sEl) n._sEl.classList.remove('hit', 'wrong', 'current'); });
+      scoreScrollSystem = -1;
+      if (viewMode === 'score') {
+        const pp = document.getElementById('btnPlayPause');
+        if (pp) pp.textContent = '▶ 자동 데모';
+      }
+      updateScoreBadges(false);
+      setScoreNextText('칠 음: -');
+      updateScoreNextHint();
+      setCurrentScoreGroup(true);
+      if (scoreScrollSystem === -1) updateScoreProgress(0);
+    }
+
+    function advanceScoreGroup() {
+      scoreIndex++;
+      if (scoreIndex >= scoreGroups.length) { finishScoreRun(); return; }
+      setCurrentScoreGroup(false);
+      updateScoreNextHint();
+    }
+
+    function finishScoreRun() {
+      scoreSystems.forEach(s => s.ph.setAttribute('opacity', '0'));
+      setScoreNextText('🎉 완주! 정말 잘했어요');
+      score = scoreRight * 100;
+      hits = scoreRight; judgedCount = scoreRight + scoreWrong;
+      updateHud();
+      updateScoreProgress(songEnd);
+      showResult();
+    }
+
+    function flashScoreWrong() {
+      const f = document.getElementById('scoreWrongFlash');
+      if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+    }
+
+    function handleScoreInput(midi, isMic) {
+      if (midi !== midi) return;
+      if (!scoreGroups.length) return;
+      const grp = scoreGroups[scoreIndex];
+      if (!grp) return;
+      const target = grp.notes.find(n => !n._sHit && noteMatches(n.midi, midi, isMic));
+      if (target) {
+        target._sHit = true; target._sWrong = false;
+        refreshScoreNoteClass(target);
+        scoreRight += 1;
+        if (isMic) {
+          // 마이크는 화음을 한 음씩만 잡으므로 같은 박자의 다른 손 음도 함께 인정 (기다림 모드와 동일)
+          grp.notes.forEach(n => {
+            if (!n._sHit) { n._sHit = true; n._sWrong = false; refreshScoreNoteClass(n); scoreRight += 1; }
+          });
+        }
+        updateScoreBadges(true);
+        if (grp.notes.every(n => n._sHit)) advanceScoreGroup();
+        else updateScoreNextHint();
+      } else {
+        const now = performance.now();
+        if (midi === lastScoreWrongMidi && now - lastScoreWrongAt < 900) return;
+        lastScoreWrongMidi = midi; lastScoreWrongAt = now;
+        scoreWrong += 1;
+        grp.notes.forEach(n => {
+          if (!n._sHit) { n._sWrong = true; refreshScoreNoteClass(n); }
+        });
+        updateScoreBadges(true);
+        flashScoreWrong();
+      }
+    }
+
+    function toggleScoreDemo() {
+      if (scoreDemo) {
+        scoreDemo = false;
+        document.getElementById('btnPlayPause').textContent = '▶ 자동 데모';
+        return;
+      }
+      resetScoreRun();
+      if (!scoreGroups.length) return;
+      scoreDemo = true;
+      scoreDemoIndex = 0;
+      scoreDemoTime = 0;
+      scoreDemoBase = scoreGroups[0].time;
+      document.getElementById('btnPlayPause').textContent = '⏹ 데모 멈춤';
+      centerScoreSystem(0, true);
+    }
+
+    function advanceScoreDemo(dt) {
+      scoreDemoTime += dt * speed;
+      let moved = false;
+      while (scoreDemoIndex < scoreGroups.length) {
+        const grp = scoreGroups[scoreDemoIndex];
+        if (scoreDemoTime < grp.time - scoreDemoBase) break;
+        grp.notes.forEach(n => {
+          if (!n._sHit) {
+            n._sHit = true; n._sWrong = false;
+            refreshScoreNoteClass(n);
+            playNoteSound(n.midi, Math.min(1.8, Math.max(0.35, n.dur / Math.max(0.5, speed))), 0.42, panForMidi(n.midi));
+          }
+        });
+        scoreDemoIndex += 1;
+        moved = true;
+      }
+      if (!moved) return;
+      if (scoreDemoIndex >= scoreGroups.length) { endScoreDemo(); return; }
+      scoreIndex = scoreDemoIndex;
+      setCurrentScoreGroup(false);
+      updateScoreNextHint();
+    }
+
+    function endScoreDemo() {
+      scoreDemo = false;
+      scoreIndex = scoreGroups.length - 1;
+      scoreSystems.forEach(s => s.ph.setAttribute('opacity', '0'));
+      document.getElementById('btnPlayPause').textContent = '▶ 자동 데모';
+      setScoreNextText('데모 끝! 이제 직접 쳐 볼까? 🎹');
+      updateScoreProgress(songEnd);
+      scoreDemoEndTimer = setTimeout(() => {
+        if (viewMode === 'score' && !scoreDemo) resetScoreRun();
+      }, 1800);
+    }
+
+    function setViewMode(v) {
+      if (v !== 'score') v = 'fall';
+      viewMode = v;
+      try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
+      document.body.classList.toggle('score-mode', v === 'score');
+      document.getElementById('viewToggle').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+      resetRun(false);
+      updateTitleBar();
+      if (v === 'score') requestAnimationFrame(() => centerScoreSystem(0, true));
+    }
+
     function loop(ts) {
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
       lastTs = ts;
       pollMicrophone(ts);
+
+      if (viewMode === 'score') {
+        if (scoreDemo) advanceScoreDemo(dt);
+        requestAnimationFrame(loop);
+        return;
+      }
 
       if (playing) {
         if (mode === 'wait') {
@@ -3515,7 +4084,7 @@
 
     function updateTitleBar() {
       document.getElementById('currentSongTitle').textContent = currentSong.title;
-      const modeName = mode === 'wait' ? '기다림 연습' : (mode === 'game' ? '리듬 게임' : '자동 연주');
+      const modeName = viewMode === 'score' ? '📖 NoteTurn 악보' : (mode === 'wait' ? '기다림 연습' : (mode === 'game' ? '리듬 게임' : '자동 연주'));
       const name = playerName.trim();
       const rest = `${modeName} · ${HAND_LABEL[handMode]} · ${formatSpeed(speed)}`;
       document.getElementById('currentModeLabel').textContent = name ? `${name} · ${rest}` : rest;
@@ -3540,6 +4109,10 @@
           n.skipped = true;   // 새로 켠 손의 지난 음은 MISS로 몰지 않고 건너뜀
         }
       });
+      if (viewMode === 'score' && timeline.length) {
+        rebuildScoreGroups();
+        resetScoreRun();
+      }
       updateTitleBar();
     }
 
@@ -3572,9 +4145,14 @@
       btn.onclick = () => setHandMode(btn.dataset.hand);
     });
 
+    document.getElementById('viewToggle').querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => setViewMode(btn.dataset.view);
+    });
+
     document.getElementById('btnMic').onclick = () => toggleMic(false);
     document.getElementById('btnPlayPause').onclick = () => {
       ensureAudio();
+      if (viewMode === 'score') { toggleScoreDemo(); return; }
       playing = !playing;
       document.getElementById('btnPlayPause').textContent = playing ? '⏸ 일시정지' : '▶ 계속하기';
     };
@@ -3633,7 +4211,14 @@
     window.addEventListener('blur', () => { activePointers.clear(); Object.keys(keyEls).forEach(m => keyEls[m].classList.remove('active')); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && audioCtx) ensureAudio(); });
 
-    window.addEventListener('resize', () => { resizeCanvases(); });
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      if (viewMode === 'score') {
+        const grp = scoreGroups[scoreIndex];
+        const n0 = grp && grp.notes.find(n => n._sEl);
+        if (n0) centerScoreSystem(n0._sys, true);
+      }
+    });
     try {
       const savedHand = localStorage.getItem(HAND_KEY);
       if (savedHand && HAND_LABEL[savedHand]) handMode = savedHand;
@@ -3643,7 +4228,11 @@
         speed = savedSpeed;
         sel.value = String(savedSpeed);
       }
+      const savedView = localStorage.getItem(VIEW_KEY);
+      if (savedView === 'score' || savedView === 'fall') viewMode = savedView;
     } catch (e) {}
+    document.body.classList.toggle('score-mode', viewMode === 'score');
+    document.getElementById('viewToggle').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.view === viewMode));
     loadName();
     buildKeyboard();
     renderSongList();
@@ -3651,6 +4240,7 @@
     updateTitleBar();
     resetRun(false);
     resizeCanvases();
+    if (viewMode === 'score') requestAnimationFrame(() => centerScoreSystem(0, true));
     requestAnimationFrame(loop);
   </script>
 </body>
