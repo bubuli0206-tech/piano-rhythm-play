@@ -3941,6 +3941,7 @@
       document.body.classList.toggle('score-mode', v === 'score');
       document.getElementById('viewToggle').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
       resetRun(false);
+      resizeCanvases();
       updateTitleBar();
       if (v === 'score') requestAnimationFrame(() => centerScoreSystem(0, true));
     }
